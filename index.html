@@ -1,0 +1,3315 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGA — Sistema Integrado de Gestão Acadêmica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --brand-color: #0F294A;
+      --brand-dark: #08172B;
+      --brand-soft: rgba(15, 41, 74, 0.11);
+      --brand-ring: rgba(15, 41, 74, 0.25);
+
+      --topbar-bg: #FFFFFF;
+      --topbar-fg: #0F172A;
+      --topbar-muted: #64748B;
+      --topbar-border: #E2E8F0;
+
+      --sidebar-bg: #0F294A;
+      --sidebar-fg: #FFFFFF;
+      --sidebar-fg-muted: rgba(255, 255, 255, 0.84);
+      --sidebar-border: rgba(255, 255, 255, 0.16);
+      --sidebar-hover: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      margin: 0;
+    }
+
+    .brand-bg { background-color: var(--brand-color); }
+    .brand-bg-dark { background-color: var(--brand-dark); }
+    .brand-text { color: var(--brand-color); }
+    .brand-border { border-color: var(--brand-color); }
+    .brand-soft-bg { background-color: var(--brand-soft); }
+
+    .topbar-surface {
+      background-color: var(--topbar-bg);
+      color: var(--topbar-fg);
+      border-bottom-color: var(--topbar-border);
+    }
+    .topbar-muted { color: var(--topbar-muted); }
+
+    .sidebar-surface {
+      background-color: var(--sidebar-bg);
+      color: var(--sidebar-fg);
+    }
+    .sidebar-link {
+      color: var(--sidebar-fg-muted);
+    }
+    .sidebar-link:hover {
+      background-color: var(--sidebar-hover);
+      color: var(--sidebar-fg);
+    }
+    .sidebar-link-active {
+      background-color: var(--sidebar-hover);
+      color: var(--sidebar-fg);
+      font-weight: 700;
+      border-left: 4px solid #38BDF8;
+    }
+
+    .brand-btn {
+      background-color: var(--brand-color);
+      color: #FFFFFF;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+    .brand-btn:hover { filter: brightness(1.12); }
+    .brand-btn:active { transform: scale(0.99); }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+      .print-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-200 selection:text-slate-900">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- MODAL VISUALIZADOR DE FICHEIROS (PDF & IMAGEM 100% COMPATÍVEL) -->
+  <div id="file-viewer-modal" class="fixed inset-0 z-[9000] bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-6 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="fv-badge" class="text-[10px] uppercase tracking-wider font-extrabold bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded">PDF</span>
+            <span class="text-[11px] text-slate-400">SIGA • Pré-visualização Segura</span>
+          </div>
+          <h3 id="fv-title" class="text-sm sm:text-base font-bold truncate mt-0.5">Visualizador de Documento</h3>
+          <p id="fv-meta" class="text-[11px] text-slate-300 truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="fv-download-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Baixar Ficheiro
+          </button>
+          <button type="button" onclick="closeFileViewerModal()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">
+            Fechar
+          </button>
+        </div>
+      </div>
+      <div id="fv-body" class="p-4 sm:p-6 bg-slate-100 overflow-y-auto flex-1 flex flex-col items-center justify-start min-h-[360px]"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO EM 2 ETAPAS (ELIMINAÇÃO COM CHAVE DO CHEFE MÁXIMO) -->
+  <div id="delete-key-modal" class="fixed inset-0 z-[8500] bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-extrabold">!</div>
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-base">Eliminação Protegida por Chave</h3>
+          <p class="text-xs text-slate-500">Autorização enviada para o e-mail do Chefe Máximo</p>
+        </div>
+      </div>
+      <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
+        <p>Registo a eliminar: <strong id="del-target-label"></strong></p>
+        <p>Código enviado para <strong id="del-chief-email"></strong>:</p>
+        <div class="font-mono text-sm font-extrabold tracking-widest bg-white px-3 py-1.5 rounded-lg border border-amber-300 inline-block" id="del-generated-code">SIGA-0000</div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Insira a Chave de Autorização <span class="text-rose-600">*</span></label>
+        <input type="text" id="del-code-input" placeholder="Ex: SIGA-4821" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono uppercase" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeDeleteKeyModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+        <button type="button" onclick="confirmDeleteWithKey()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Confirmar Eliminação</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CREDENCIAIS GERADAS (RH) -->
+  <div id="credentials-modal" class="fixed inset-0 z-[8500] bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold">✓</div>
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-base">Conta de Acesso Criada</h3>
+          <p class="text-xs text-slate-500">Credenciais iniciais com troca obrigatória no 1.º login</p>
+        </div>
+      </div>
+      <div id="credentials-modal-body" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2"></div>
+      <div class="flex justify-end">
+        <button type="button" onclick="document.getElementById('credentials-modal').classList.add('hidden');document.getElementById('credentials-modal').classList.remove('flex')" class="brand-btn px-5 py-2 rounded-xl text-xs font-bold">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE TROCA OBRIGATÓRIA DE SENHA (1.º ACESSO) -->
+  <div id="first-login-modal" class="fixed inset-0 z-[8800] bg-slate-950/80 backdrop-blur-xs hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Segurança • 1.º Acesso</span>
+        <h3 class="font-extrabold text-slate-900 text-lg mt-2">Defina a sua Nova Palavra-Passe</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Por segurança institucional do SIGA, é obrigatório substituir a senha provisória antes de entrar.</p>
+      </div>
+      <form id="first-login-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nova Palavra-Passe <span class="text-rose-600">*</span></label>
+          <input type="password" id="fl-new-pass" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Confirmar Nova Palavra-Passe <span class="text-rose-600">*</span></label>
+          <input type="password" id="fl-confirm-pass" required minlength="6" placeholder="Repita a nova senha" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full brand-btn py-2.5 rounded-xl text-sm font-bold">Guardar Senha e Entrar no SIGA</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       ECRÃ 1: TELA DE LOGIN EXECUTIVA (SIGA)
+       ===================================================================== -->
+  <div id="login-screen" class="min-h-screen bg-gradient-to-br from-slate-950 via-[#0F294A] to-slate-900 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/15">
+      
+      <!-- Lado Esquerdo: Identidade Institucional SIGA -->
+      <div class="lg:col-span-5 bg-gradient-to-b from-[#0A1E38] to-[#123561] text-white p-6 sm:p-8 flex flex-col justify-between">
+        <div class="space-y-5">
+          <div class="flex items-center gap-3.5">
+            <div id="login-logo-box" class="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden shrink-0 shadow-md">
+              <span class="font-extrabold text-lg tracking-tight text-sky-300">SIGA</span>
+            </div>
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-400/15 border border-sky-300/25 text-[11px] font-bold text-sky-200">
+                Portal Académico Oficial
+              </div>
+              <h1 class="text-2xl font-extrabold tracking-tight mt-1">SIGA</h1>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold leading-snug text-white">Sistema Integrado de Gestão Acadêmica</h2>
+            <p id="login-school-subtitle" class="text-xs sm:text-sm text-sky-100/80 mt-1.5">Colégio ÍCAROS • Ensino Primário, I e II Ciclos</p>
+          </div>
+
+          <div class="space-y-2.5 pt-2 text-xs text-sky-100/90">
+            <div class="flex items-start gap-2.5 bg-white/5 p-3 rounded-xl border border-white/10">
+              <span class="text-sky-300 font-bold">01</span>
+              <p><strong>Conta Única para Encarregados:</strong> Acompanhe vários filhos num só acesso, pague propinas e solicite boletins com QR Code.</p>
+            </div>
+            <div class="flex items-start gap-2.5 bg-white/5 p-3 rounded-xl border border-white/10">
+              <span class="text-sky-300 font-bold">02</span>
+              <p><strong>Ensino Primário ao II Ciclo:</strong> Alunos do primário são geridos pelos encarregados; estudantes do secundário possuem acesso próprio por n.º de processo.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-6 mt-6 border-t border-white/15 text-[11px] text-sky-200/70 flex items-center justify-between">
+          <span>SIGA • Versão 1.0 (v1.0) • Angola (Kz)</span>
+          <span>Segurança & Auditoria</span>
+        </div>
+      </div>
+
+      <!-- Lado Direito: Formulário + Acesso Rápido de Demonstração (1 Clique) -->
+      <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between bg-white">
+        <div>
+          <div class="mb-5">
+            <h3 class="text-xl font-extrabold text-slate-900">Iniciar Sessão no SIGA</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Introduza o seu identificador (e-mail, telefone ou n.º de processo) ou escolha um perfil de demonstração abaixo.</p>
+          </div>
+
+          <form id="login-form" class="space-y-3.5" novalidate>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Identificador de Acesso <span class="text-rose-600">*</span></label>
+              <input type="text" id="login-identifier" placeholder="Ex: diretor@colegio.ao, 923444555 ou 2026-1024"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-sky-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Palavra-Passe <span class="text-rose-600">*</span></label>
+              <input type="password" id="login-password" placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-sky-600" />
+            </div>
+            <button type="submit" class="w-full brand-btn py-2.5 rounded-xl text-sm font-bold shadow-sm">
+              Entrar no Sistema SIGA
+            </button>
+          </form>
+
+          <!-- Contas de Demonstração 1-Clique -->
+          <div class="mt-6 pt-5 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Acesso Rápido de Demonstração (1 Clique)</span>
+              <span class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full">Pronto a Testar</span>
+            </div>
+            <div id="demo-accounts-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       ECRÃ 2: APLICAÇÃO PRINCIPAL AUTENTICADA (SIGA)
+       ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+    <!-- TOPBAR PERSONALIZÁVEL -->
+    <header class="topbar-surface border-b sticky top-0 z-30 shadow-xs no-print transition-colors duration-200">
+      <div class="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl border border-current/20 hover:bg-black/5 transition" aria-label="Abrir Menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <div id="header-logo-wrap" class="w-10 h-10 rounded-xl brand-soft-bg border brand-border flex items-center justify-center overflow-hidden shrink-0"></div>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold tracking-wider px-2 py-0.5 rounded bg-sky-600 text-white shrink-0">SIGA v1.0</span>
+              <h1 id="header-school-name" class="font-extrabold text-sm sm:text-base truncate">Colégio ÍCAROS</h1>
+              <span id="header-role-badge" class="hidden md:inline-flex text-[11px] font-bold px-2.5 py-0.5 rounded-full brand-soft-bg brand-text"></span>
+            </div>
+            <p class="topbar-muted text-[11px] truncate">SIGA — Sistema Integrado de Gestão Acadêmica • Versão 1.0</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Seletor Multi-Filhos (Apenas Encarregado) -->
+          <div id="guardian-child-selector-wrap" class="hidden items-center gap-2 bg-black/5 border border-current/15 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold opacity-75 hidden sm:inline">Educando:</span>
+            <select id="guardian-child-select" onchange="switchGuardianChild(this.value)" class="bg-transparent text-xs sm:text-sm font-bold focus:outline-none cursor-pointer"></select>
+          </div>
+
+          <button type="button" onclick="navigateTo('personalizacao')" title="Personalizar Cores da Conta e Logotipo"
+            class="px-2.5 py-2 rounded-xl border border-current/20 hover:bg-black/5 transition flex items-center gap-1.5 text-xs font-semibold">
+            <span class="w-3.5 h-3.5 rounded-full brand-bg inline-block border border-white/60 shadow-xs"></span>
+            <span class="hidden sm:inline">Cores & Marca</span>
+          </button>
+
+          <button type="button" onclick="logoutUser()" title="Terminar Sessão"
+            class="px-2.5 py-2 rounded-xl bg-rose-600/10 text-rose-700 hover:bg-rose-600 hover:text-white transition text-xs font-bold">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex relative">
+      <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden no-print"></div>
+
+      <!-- SIDEBAR PERSONALIZÁVEL -->
+      <aside id="sidebar-nav" class="fixed lg:sticky top-0 lg:top-16 left-0 z-40 h-screen lg:h-[calc(100vh-4rem)] w-64 sidebar-surface flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 no-print">
+        <div class="p-4 overflow-y-auto space-y-1">
+          <div class="px-3 pb-2 mb-2 border-b border-white/10">
+            <div class="text-[10px] uppercase tracking-widest opacity-70 font-bold">SIGA • Menu Principal</div>
+          </div>
+          <div id="sidebar-menu-list" class="space-y-1"></div>
+        </div>
+        <div class="p-4 border-t border-white/15 bg-black/15 text-xs space-y-1">
+          <div class="font-bold truncate" id="sidebar-user-name">Utilizador</div>
+          <div class="opacity-75 truncate" id="sidebar-user-detail">Perfil</div>
+          <div class="text-[10px] opacity-60 pt-0.5">SIGA • Versão 1.0</div>
+        </div>
+      </aside>
+
+      <!-- ÁREA DE CONTEÚDO -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6"></main>
+    </div>
+
+    <!-- BOTÃO FLUTUANTE WHATSAPP SECRETARIA (APENAS ENCARREGADO E ALUNO) -->
+    <a id="whatsapp-secretary-fab" href="#" target="_blank" rel="noopener noreferrer"
+      class="hidden fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xl transition transform hover:scale-105 no-print">
+      <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+      <span>WhatsApp Secretaria</span>
+    </a>
+  </div>
+
+  <script>
+    /* =====================================================================
+       SIGA — SISTEMA INTEGRADO DE GESTÃO ACADÊMICA
+       Motor Completo, Seguro e Sem Dependências Externas Frágeis
+       ===================================================================== */
+
+    const STORAGE_KEY = 'SIGA_ANGOLA_STATE_V3';
+    const MESES_LETIVOS = ['Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho','Julho'];
+    const CLASSES_SEQUENCIA = [
+      'Pré / Iniciação',
+      '1.ª Classe', '2.ª Classe', '3.ª Classe', '4.ª Classe', '5.ª Classe', '6.ª Classe',
+      '7.ª Classe', '8.ª Classe', '9.ª Classe',
+      '10.ª Classe', '11.ª Classe', '12.ª Classe,13.ª Classe'
+    ];
+
+    function buildDefaultCrestSvg() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0F294A"/><stop offset="100%" stop-color="#1D4ED8"/></linearGradient></defs>
+        <rect width="120" height="120" rx="26" fill="url(#g)"/>
+        <path d="M60 18 L94 32 V62 C94 83 78 98 60 104 C42 98 26 83 26 62 V32 Z" fill="none" stroke="#38BDF8" stroke-width="5"/>
+        <text x="60" y="67" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="22">SIGA</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function generateSampleSvgDataUrl(title, subtitle) {
+      const safeT = String(title || 'Documento SIGA').replace(/[<>&]/g, '');
+      const safeS = String(subtitle || 'SIGA — Sistema Integrado de Gestão Acadêmica').replace(/[<>&]/g, '');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+        <rect width="800" height="500" fill="#F8FAFC"/>
+        <rect x="24" y="24" width="752" height="452" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="24" y="24" width="752" height="72" rx="18" fill="#0F294A"/>
+        <text x="52" y="68" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="bold" font-size="20">SIGA — COMPROVATIVO / DOCUMENTO DIGITAL</text>
+        <text x="52" y="150" fill="#0F172A" font-family="Arial, sans-serif" font-weight="bold" font-size="22">${safeT}</text>
+        <text x="52" y="185" fill="#475569" font-family="Arial, sans-serif" font-size="16">${safeS}</text>
+        <rect x="52" y="220" width="696" height="150" rx="12" fill="#F1F5F9" stroke="#E2E8F0"/>
+        <text x="76" y="260" fill="#0F294A" font-family="Arial, sans-serif" font-weight="bold" font-size="15">AUTENTICAÇÃO DIGITAL VERIFICADA</text>
+        <text x="76" y="290" fill="#334155" font-family="Arial, sans-serif" font-size="14">Instituição: Colégio ÍCAROS • Luanda, Angola</text>
+        <text x="76" y="320" fill="#059669" font-family="Arial, sans-serif" font-weight="bold" font-size="14">Estado: Documento Válido para Conferência Administrativa</text>
+        <text x="52" y="435" fill="#64748B" font-family="Arial, sans-serif" font-size="13">Gerado pelo SIGA v1.0 — Sistema Integrado de Gestão Acadêmica</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function generateRealPdfDataUrl(title, lines) {
+      const sanitize = (str) => String(str || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\x20-\x7E]/g, ' ')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+
+      const contentLines = [
+        'BT',
+        '/F1 15 Tf',
+        '50 780 Td',
+        `(${sanitize(title)}) Tj`,
+        '/F1 10 Tf'
+      ];
+
+      const safeLines = Array.isArray(lines) && lines.length ? lines : ['Documento oficial SIGA.'];
+      safeLines.forEach((line, idx) => {
+        contentLines.push(`0 ${idx === 0 ? -28 : -18} Td`);
+        contentLines.push(`(${sanitize(line)}) Tj`);
+      });
+      contentLines.push('ET');
+
+      const stream = contentLines.join('\n');
+      const objects = [
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
+        `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
+        '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj'
+      ];
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach(obj => {
+        offsets.push(pdf.length);
+        pdf += obj + '\n';
+      });
+      const xrefStart = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach(off => {
+        pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
+      });
+      pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+      return 'data:application/pdf;base64,' + btoa(pdf);
+    }
+
+    function getInitialState() {
+      return {
+        currentUserId: null,
+        activeRoute: 'dashboard',
+        activeGuardianChildId: 'al-1',
+        branding: {
+          schoolName: 'Colégio ÍCAROS',
+          schoolColor: '#0F294A',
+          logoDataUrl: buildDefaultCrestSvg(),
+          chiefEmail: 'direcao.geral@icaros.ao',
+          whatsappSecretaria: '2449',
+          contactoGeral: '923 100 002',
+          totalSalas: 18,
+          anoLectivo: '2026 / 2027',
+          trimestreAtual: '1.º Trimestre',
+          version: '1.0'
+        },
+        userThemes: {},
+        profissoes: ['Professor(a)', 'Secretário(a) Académico(a)', 'Coordenador(a) Pedagógico(a)', 'Auxiliar de Limpeza', 'Segurança Patrimonial'],
+        areasTrabalho: ['Corpo Docente', 'Secretaria & Atendimento', 'Direção Pedagógica', 'Manutenção & Apoio'],
+        disciplinas: [
+          'Língua Portuguesa', 'Matemática', 'Estudo do Meio', 'Educação Manual e Plástica',
+          'Biologia', 'Física', 'Química', 'História', 'Geografia', 'Língua Inglesa', 'Educação Física', 'Empreendedorismo'
+        ],
+        users: [
+          { id: 'u-dir', nome: 'Dr. António Manuel Quaresma', login: 'diretor@colegio.ao', senha: '123', perfil: 'DIRETOR', deveAlterarSenha: false, cargo: 'Diretor Geral / Pedagógico' },
+          { id: 'u-sec', nome: 'Dona Helena Costa', login: 'secretaria@colegio.ao', senha: '123', perfil: 'SECRETARIA', deveAlterarSenha: false, cargo: 'Chefe da Secretaria' },
+          { id: 'u-prof1', nome: 'Prof. Carlos Alberto Neto', login: '923111222', senha: '123', perfil: 'PROFESSOR', deveAlterarSenha: false, funcionarioId: 'f-1' },
+          { id: 'u-enc1', nome: 'Sr. João Baptista', login: '923444555', senha: '123', perfil: 'ENCARREGADO', deveAlterarSenha: false, filhosIds: ['al-1', 'al-2'] },
+          { id: 'u-al3', nome: 'Ricardo Cavudissa Baptista', login: '2026-1024', senha: '123', perfil: 'ALUNO', deveAlterarSenha: false, alunoId: 'al-3' },
+          { id: 'u-temp', nome: 'Prof.ª Sofia Mendes (1.º Acesso)', login: '923999888', senha: '123', perfil: 'PROFESSOR', deveAlterarSenha: true, funcionarioId: 'f-2' }
+        ],
+        funcionarios: [
+          {
+            id: 'f-1', userId: 'u-prof1', nome: 'Prof. Carlos Alberto Neto', profissao: 'Professor(a)', areaTrabalho: 'Corpo Docente',
+            bi: '004829104LA041', morada: 'Kilamba, Bloco Q, Luanda', contacto: '923111222', dataInicio: '2022-02-10',
+            salarioBase: 280000, descontoPorFalta: 9000, disciplinas: ['Matemática', 'Física']
+          },
+          {
+            id: 'f-2', userId: 'u-temp', nome: 'Prof.ª Sofia Mendes', profissao: 'Professor(a)', areaTrabalho: 'Corpo Docente',
+            bi: '005918273LA049', morada: 'Maianga, Rua Kwame Nkrumah', contacto: '923999888', dataInicio: '2024-09-01',
+            salarioBase: 265000, descontoPorFalta: 8500, disciplinas: ['Língua Portuguesa', 'História']
+          },
+           {
+            id: 'f-3', userId: 'u-temp', nome: 'Prof.ª Ana Capita', profissao: 'Professor(a)', areaTrabalho: 'Corpo Docente',
+            bi: '005918273LA049', morada: 'Camama, Rua Hotel Futila', contacto: '923999880', dataInicio: '2024-09-01',
+            salarioBase: 465000, descontoPorFalta: 2000, disciplinas: ['Língua Inglesa', 'Biologia']
+          },
+           {
+            id: 'f-4', userId: 'u-temp', nome: 'Prof.ª Romeu Paulino', profissao: 'Professor(a)', areaTrabalho: 'Corpo Docente',
+            bi: '005918273LA049', morada: 'Maianga, Rua Kwame Nkrumah', contacto: '920999888', dataInicio: '2024-09-01',
+            salarioBase: 565000, descontoPorFalta: 1500, disciplinas: ['Empreendedorismo']
+          },
+          {
+            id: 'f-6', userId: 'u-sec', nome: 'Dona Helena Costa', profissao: 'Secretário(a) Académico(a)', areaTrabalho: 'Secretaria & Atendimento',
+            bi: '003112233LA032', morada: 'Alvalade, Luanda', contacto: '923100002', dataInicio: '2021-01-15',
+            salarioBase: 220000, descontoPorFalta: 7000, disciplinas: []
+          }
+        ],
+        feriados: [
+          { data: '2026-12-25', descricao: 'Dia de Natal e da Família' },
+          { data: '2027-01-01', descricao: 'Dia de Ano Novo' }
+        ],
+        assiduidadeFuncionarios: [
+          { id: 'ass-1', funcionarioId: 'f-1', data: '2026-12-01', estado: 'PRESENTE', motivo: '' },
+          { id: 'ass-2', funcionarioId: 'f-2', data: '2026-12-01', estado: 'PRESENTE', motivo: '' },
+          { id: 'ass-3', funcionarioId: 'f-3', data: '2026-12-01', estado: 'PRESENTE', motivo: '' },
+          { id: 'ass-4', funcionarioId: 'f-1', data: '2026-12-02', estado: 'PRESENTE', motivo: '' },
+          { id: 'ass-5', funcionarioId: 'f-2', data: '2026-12-02', estado: 'ATRASO', motivo: 'Trânsito na via expressa' },
+          { id: 'ass-6', funcionarioId: 'f-2', data: '2026-12-03', estado: 'FALTA_INJUSTIFICADA', motivo: '' }
+        ],
+        pagamentosStaff: [
+          { id: 'ps-1', funcionarioId: 'f-1', mes: 'Novembro', estado: 'PAGO', dataPagamento: '2026-11-30', obs: 'Transferência BAI concluída' },
+          { id: 'ps-2', funcionarioId: 'f-2', mes: 'Novembro', estado: 'EM_ATRASO', dataPagamento: '', obs: 'Aguarda conferência de assiduidade' },
+          { id: 'ps-3', funcionarioId: 'f-3', mes: 'Novembro', estado: 'PAGO', dataPagamento: '2026-11-30', obs: 'Pago via TPA/Transferência' }
+        ],
+        turmas: [
+          { id: 't-2a', nome: '2.ª Classe A', classe: '2.ª Classe', turno: 'Manhã (07:00 - 12:00)', sala: 'Sala 03' },
+          { id: 't-7a', nome: '7.ª Classe A', classe: '7.ª Classe', turno: 'Tarde (13:00 - 18:00)', sala: 'Sala 11' },
+          { id: 't-11b', nome: '11.ª Classe B', classe: '11.ª Classe', turno: 'Manhã (07:00 - 12:00)', sala: 'Sala 15' }
+        ],
+        horarios: [
+          { id: 'h-1', turmaId: 't-2a', dia: 'Segunda', bloco: '07:00 - 08:30', disciplina: 'Língua Portuguesa', professorId: 'f-2' },
+          { id: 'h-2', turmaId: 't-2a', dia: 'Segunda', bloco: '08:30 - 10:00', disciplina: 'Matemática', professorId: 'f-1' },
+          { id: 'h-3', turmaId: 't-7a', dia: 'Segunda', bloco: '13:00 - 14:30', disciplina: 'Matemática', professorId: 'f-1' },
+          { id: 'h-4', turmaId: 't-7a', dia: 'Terça', bloco: '14:30 - 16:00', disciplina: 'Língua Portuguesa', professorId: 'f-2' },
+          { id: 'h-5', turmaId: 't-11b', dia: 'Segunda', bloco: '07:00 - 08:30', disciplina: 'Física', professorId: 'f-1' },
+          { id: 'h-6', turmaId: 't-11b', dia: 'Quarta', bloco: '08:30 - 10:00', disciplina: 'Matemática', professorId: 'f-1' }
+        ],
+        pautasFechadas: {},
+        alunos: [
+          {
+            id: 'al-1', numeroProcesso: '2026-0412', nome: 'Mateus Baptista', classe: '2.ª Classe', turmaId: 't-2a',
+            tipoDoc: 'Cédula Pessoal', numDoc: 'CP-882190', dataNascimento: '2018-05-14', genero: 'Masculino',
+            morada: 'Talatona, Luanda', possuiAcessoProprio: false, encarregadoNome: 'Sr. João Baptista',
+            encarregadoTel: '923444555', encarregadoBi: '001122334LA011',
+            boletimDisponivel: true, boletimPedidoEstado: 'APROVADO',
+            comprovativoNome: 'comprovativo-mateus.pdf', comprovativoTipo: 'PDF', comprovativoDataUrl: '',
+            dataPedidoBoletim: '2026-12-01', obsFinal: 'Transita',
+            notas: {
+              'Língua Portuguesa': { mac: 15, npt: 16 },
+              'Matemática': { mac: 14, npt: 15 },
+              'Estudo do Meio': { mac: 16, npt: 16 }
+            },
+            faltas: [
+              { id: 'fa-1', disciplina: 'Matemática', data: '2026-11-18', tipo: 'Justificada' }
+            ],
+            propinas: {
+              'Setembro': { valor: 25000, multa: 0, estado: 'PAGO', data: '2026-09-05' },
+              'Outubro': { valor: 25000, multa: 0, estado: 'PAGO', data: '2026-10-06' },
+              'Novembro': { valor: 25000, multa: 2500, estado: 'PAGO', data: '2026-11-18' },
+              'Dezembro': { valor: 25000, multa: 0, estado: 'PENDENTE', data: '' }
+            }
+          },
+          {
+            id: 'al-2', numeroProcesso: '2026-0589', nome: 'Beatriz Baptista', classe: '7.ª Classe', turmaId: 't-7a',
+            tipoDoc: 'Bilhete de Identidade', numDoc: '007654321LA045', dataNascimento: '2013-09-22', genero: 'Feminino',
+            morada: 'Talatona, Luanda', possuiAcessoProprio: false, encarregadoNome: 'Sr. João Baptista',
+            encarregadoTel: '923444555', encarregadoBi: '001122334LA011',
+            boletimDisponivel: true, boletimPedidoEstado: 'PENDENTE',
+            comprovativoNome: 'comprovativo-multicaixa-beatriz.png', comprovativoTipo: 'Imagem',
+            comprovativoDataUrl: generateSampleSvgDataUrl('Comprovativo Multicaixa — Beatriz Baptista', 'Valor: 3.500 Kz • Taxa Boletim 1.º Trimestre'),
+            dataPedidoBoletim: '2026-12-04', obsFinal: 'Transita',
+            notas: {
+              'Língua Portuguesa': { mac: 14, npt: 15 },
+              'Matemática': { mac: 16, npt: 17 },
+              'História': { mac: 13, npt: 14 }
+            },
+            faltas: [],
+            propinas: {
+              'Setembro': { valor: 30000, multa: 0, estado: 'PAGO', data: '2026-09-04' },
+              'Outubro': { valor: 30000, multa: 0, estado: 'PAGO', data: '2026-10-08' },
+              'Novembro': { valor: 30000, multa: 0, estado: 'PENDENTE', data: '' },
+              'Dezembro': { valor: 30000, multa: 0, estado: 'PENDENTE', data: '' }
+            }
+          },
+          {
+            id: 'al-3', numeroProcesso: '2026-1024', nome: 'Ricardo Cavudissa Baptista', classe: '11.ª Classe', turmaId: 't-11b',
+            tipoDoc: 'Bilhete de Identidade', numDoc: '006123987LA042', dataNascimento: '2009-03-11', genero: 'Masculino',
+            morada: 'Viana, Luanda', possuiAcessoProprio: true, encarregadoNome: 'Sra. Maria Cavudissa',
+            encarregadoTel: '923777888', encarregadoBi: '002998877LA020',
+            boletimDisponivel: true, boletimPedidoEstado: 'NAO_SOLICITADO',
+            comprovativoNome: '', comprovativoTipo: '', comprovativoDataUrl: '',
+            dataPedidoBoletim: '', obsFinal: 'Transita',
+            notas: {
+              'Matemática': { mac: 14, npt: 15 },
+              'Física': { mac: 12, npt: 16 },
+              'Língua Portuguesa': { mac: 13, npt: 14 }
+            },
+            faltas: [
+              { id: 'fa-2', disciplina: 'Física', data: '2026-11-25', tipo: 'Injustificada' }
+            ],
+            propinas: {
+              'Setembro': { valor: 35000, multa: 0, estado: 'PAGO', data: '2026-09-03' },
+              'Outubro': { valor: 35000, multa: 0, estado: 'PAGO', data: '2026-10-05' },
+              'Novembro': { valor: 35000, multa: 3500, estado: 'PAGO', data: '2026-11-20' },
+              'Dezembro': { valor: 35000, multa: 0, estado: 'PENDENTE', data: '' }
+            }
+          }
+        ],
+        materiaisAula: [
+          {
+            id: 'mat-1', titulo: 'Ficha de Exercícios — Equações do 2.º Grau', turmaId: 't-11b', classe: '11.ª Classe',
+            disciplina: 'Matemática', autor: 'Prof. Carlos Alberto Neto', data: '2026-12-01',
+            tipoFicheiro: 'PDF', fileName: 'ficha-matematica-11b.pdf', fileDataUrl: ''
+          },
+          {
+            id: 'mat-2', titulo: 'Esquema Ilustrado de Cinemática', turmaId: 't-11b', classe: '11.ª Classe',
+            disciplina: 'Física', autor: 'Prof. Carlos Alberto Neto', data: '2026-12-02',
+            tipoFicheiro: 'Imagem', fileName: 'cinematica-resumo.png',
+            fileDataUrl: generateSampleSvgDataUrl('Esquema de Cinemática — 11.ª Classe', 'MRU e MRUV • Fórmulas Principais • Prof. Carlos Neto')
+          },
+          {
+            id: 'mat-3', titulo: 'Guia de Leitura e Interpretação de Texto', turmaId: 't-7a', classe: '7.ª Classe',
+            disciplina: 'Língua Portuguesa', autor: 'Prof.ª Sofia Mendes', data: '2026-12-03',
+            tipoFicheiro: 'PDF', fileName: 'guia-portugues-7a.pdf', fileDataUrl: ''
+          }
+        ],
+        regulamentos: [
+          {
+            id: 'reg-1', titulo: 'Regulamento Interno Geral do Colégio ÍCAROS 2026/2027', tipoDocumento: 'PDF',
+            dataPublicacao: '2026-09-01', autor: 'Direção Geral / Pedagógica',
+            descricao: 'Normas de conduta, uniforme escolar, horários de entrada, avaliações trimestrais e regime disciplinar.',
+            fileName: 'regulamento-interno-icaros.pdf', fileDataUrl: ''
+          },
+          {
+            id: 'reg-2', titulo: 'Calendário Oficial de Provas e Férias — 1.º Trimestre', tipoDocumento: 'Imagem',
+            dataPublicacao: '2026-11-10', autor: 'Coordenação Pedagógica',
+            descricao: 'Datas oficiais das provas parcelares, exames trimestrais e pausa pedagógica de Natal.',
+            fileName: 'calendario-provas-1trim.png',
+            fileDataUrl: generateSampleSvgDataUrl('Calendário de Provas & Férias — Colégio ÍCAROS', 'Provas: 07 a 15 Dez • Entrega Boletins: 18 Dez • Pausa: 22 Dez')
+          }
+        ],
+        comunicados: [
+          {
+            id: 'com-1', categoria: 'Provas', titulo: 'Calendário das Provas Trimestrais (1.º Trimestre)',
+            dataEvento: '2026-12-10', destinatario: 'Todos (Pais, Alunos e Docentes)',
+            conteudo: 'Informamos que as provas trimestrais decorrem de 10 a 16 de Dezembro. Os alunos devem apresentar-se 15 minutos antes com o uniforme completo.'
+          },
+          {
+            id: 'com-2', categoria: 'Férias', titulo: 'Pausa Pedagógica de Natal e Ano Novo',
+            dataEvento: '2026-12-22', destinatario: 'Comunidade Escolar',
+            conteudo: 'As actividades lectivas encerram no dia 21 de Dezembro e retomam no dia 05 de Janeiro de 2027.'
+          },
+          {
+            id: 'com-3', categoria: 'Actividades', titulo: 'Feira de Ciências e Cultura Angolana',
+            dataEvento: '2026-12-18', destinatario: 'Ensino Primário, I e II Ciclos',
+            conteudo: 'Convidamos todos os encarregados de educação a prestigiar a exposição dos projectos científicos dos estudantes.'
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let pendingDeletion = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getInitialState();
+        const parsed = JSON.parse(raw);
+        const merged = { ...getInitialState(), ...parsed };
+        if (!merged.branding || merged.branding.schoolName === 'Colégio Horizonte do Saber') {
+          merged.branding = { ...getInitialState().branding, ...(merged.branding || {}), schoolName: 'Colégio ÍCAROS', version: '1.0' };
+        }
+        return merged;
+      } catch (e) {
+        return getInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignora limite de quota em storage
+      }
+    }
+
+    function formatKz(val) {
+      return Number(val || 0).toLocaleString('pt-AO') + ' Kz';
+    }
+
+    function calcMedia(notaObj) {
+      if (!notaObj) return 0;
+      const mac = Number(notaObj.mac || 0);
+      const npt = Number(notaObj.npt || 0);
+      return Math.round(((mac + npt) / 2) * 10) / 10;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-900 border-emerald-500 text-white',
+        error: 'bg-rose-900 border-rose-500 text-white',
+        warning: 'bg-amber-900 border-amber-500 text-white',
+        info: 'bg-slate-900 border-sky-500 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-semibold flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${msg}</span><button type="button" onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100 font-bold">✕</button>`;
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 4200);
+    }
+
+    /* =====================================================================
+       VISUALIZAÇÃO E DOWNLOAD SEGURO (100% FUNCIONAL EM QUALQUER AMBIENTE)
+       ===================================================================== */
+    function getAssetData(recordId, kind) {
+      let item = null;
+      if (kind === 'MATERIAL') item = state.materiaisAula.find(m => m.id === recordId);
+      if (kind === 'REGULAMENTO') item = state.regulamentos.find(r => r.id === recordId);
+      if (kind === 'COMPROVATIVO') item = state.alunos.find(a => a.id === recordId);
+
+      if (!item) {
+        return {
+          title: 'Documento Oficial SIGA',
+          fileName: 'documento-siga.pdf',
+          isImage: false,
+          lines: ['SIGA — Sistema Integrado de Gestão Acadêmica', 'Documento oficial gerado pelo sistema.'],
+          dataUrl: generateRealPdfDataUrl('SIGA - Documento Oficial', ['Sistema Integrado de Gestao Academica'])
+        };
+      }
+
+      if (kind === 'COMPROVATIVO') {
+        const fname = item.comprovativoNome || `comprovativo-${item.numeroProcesso}.pdf`;
+        const isImg = (item.comprovativoTipo || '').toLowerCase().includes('imag') || /\.(png|jpg|jpeg|webp|gif|svg)$/i.test(fname);
+        const lines = [
+          `Instituição: ${state.branding.schoolName}`,
+          `Estudante: ${item.nome} (${item.classe})`,
+          `Número de Processo: ${item.numeroProcesso}`,
+          `Ficheiro Anexado: ${fname}`,
+          `Data de Submissão: ${item.dataPedidoBoletim || '2026-12-04'}`,
+          `Estado Actual: ${item.boletimPedidoEstado}`
+        ];
+        const dUrl = (item.comprovativoDataUrl && item.comprovativoDataUrl.startsWith('data:'))
+          ? item.comprovativoDataUrl
+          : (isImg ? generateSampleSvgDataUrl(`Comprovativo — ${item.nome}`, lines.join(' • ')) : generateRealPdfDataUrl(`COMPROVATIVO DE PAGAMENTO - ${item.nome}`, lines));
+        return { title: `Comprovativo — ${item.nome}`, fileName: fname, isImage: isImg, lines, dataUrl: dUrl };
+      }
+
+      const fname = item.fileName || `${item.id}.pdf`;
+      const isImg = (item.tipoFicheiro || item.tipoDocumento || '').toLowerCase().includes('imag') || /\.(png|jpg|jpeg|webp|gif|svg)$/i.test(fname);
+      const lines = [
+        `Instituição: ${state.branding.schoolName} (SIGA)`,
+        `Título: ${item.titulo}`,
+        item.disciplina ? `Disciplina: ${item.disciplina} (${item.classe || ''})` : `Tipo: ${item.tipoDocumento || 'Documento'}`,
+        `Publicado por: ${item.autor || 'Direção'} em ${item.data || item.dataPublicacao || '2026-12-04'}`,
+        item.descricao ? `Resumo: ${item.descricao}` : 'Material pedagógico oficial disponível para estudo e impressão.'
+      ];
+      const dUrl = (item.fileDataUrl && item.fileDataUrl.startsWith('data:'))
+        ? item.fileDataUrl
+        : (isImg ? generateSampleSvgDataUrl(item.titulo, lines[2]) : generateRealPdfDataUrl(item.titulo, lines));
+
+      return { title: item.titulo, fileName: fname, isImage: isImg, lines, dataUrl: dUrl };
+    }
+
+    function viewAssetByRecord(recordId, kind) {
+      const asset = getAssetData(recordId, kind);
+      document.getElementById('fv-badge').textContent = asset.isImage ? 'IMAGEM' : 'PDF';
+      document.getElementById('fv-title').textContent = asset.title;
+      document.getElementById('fv-meta').textContent = `${asset.fileName} • ${state.branding.schoolName}`;
+
+      document.getElementById('fv-download-btn').onclick = () => downloadAssetByRecord(recordId, kind);
+
+      const body = document.getElementById('fv-body');
+      if (asset.isImage) {
+        body.innerHTML = `
+          <div class="w-full bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center">
+            <img src="${asset.dataUrl}" alt="${asset.title}" class="max-w-full max-h-[62vh] rounded-xl object-contain" />
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="w-full max-w-2xl bg-white rounded-2xl border border-slate-300 shadow-lg p-6 sm:p-8 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+              <div class="flex items-center gap-3">
+                <img src="${state.branding.logoDataUrl}" alt="Logo" class="w-11 h-11 object-contain rounded-lg border border-slate-200 p-1" />
+                <div>
+                  <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700">SIGA • Documento PDF Oficial</div>
+                  <div class="font-extrabold text-slate-900 text-sm">${state.branding.schoolName}</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">PDF</span>
+            </div>
+
+            <div>
+              <h4 class="text-lg font-extrabold text-slate-900">${asset.title}</h4>
+              <p class="text-xs text-slate-500 mt-0.5">Ficheiro: ${asset.fileName}</p>
+            </div>
+
+            <div class="space-y-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-700">
+              ${asset.lines.map(l => `<div class="py-1 border-b border-slate-200/60 last:border-0">${l}</div>`).join('')}
+            </div>
+
+            <div class="flex items-center justify-between pt-2 text-[11px] text-slate-400">
+              <span>Documento verificado pelo SIGA</span>
+              <span>Pronto para descarga</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const modal = document.getElementById('file-viewer-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeFileViewerModal() {
+      const modal = document.getElementById('file-viewer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadAssetByRecord(recordId, kind) {
+      const asset = getAssetData(recordId, kind);
+      try {
+        const parts = asset.dataUrl.split(',');
+        const mime = parts[0].match(/:(.*?);/)[1];
+        const isBase64 = parts[0].includes('base64');
+        const byteStr = isBase64 ? atob(parts[1]) : decodeURIComponent(parts[1]);
+        const ab = new ArrayBuffer(byteStr.length);
+        const ia = new Uint8Array(ab);
+        for (let i = 0; i < byteStr.length; i++) ia[i] = byteStr.charCodeAt(i);
+        const blob = new Blob([ab], { type: mime });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = asset.fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1000);
+        showToast(`Ficheiro "${asset.fileName}" transferido com sucesso!`, 'success');
+      } catch (e) {
+        const a = document.createElement('a');
+        a.href = asset.dataUrl;
+        a.download = asset.fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast(`Download iniciado: "${asset.fileName}".`, 'info');
+      }
+    }
+
+    function readUploadedFile(file, fallbackTitle) {
+      return new Promise((resolve) => {
+        if (!file) {
+          resolve({
+            fileName: `${fallbackTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`,
+            tipo: 'PDF',
+            dataUrl: generateRealPdfDataUrl(fallbackTitle, ['Documento oficial SIGA'])
+          });
+          return;
+        }
+        const isImg = file.type.startsWith('image/') || /\.(png|jpg|jpeg|webp|gif|svg)$/i.test(file.name);
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          resolve({
+            fileName: file.name,
+            tipo: isImg ? 'Imagem' : 'PDF',
+            dataUrl: ev.target.result
+          });
+        };
+        reader.onerror = () => {
+          resolve({
+            fileName: file.name,
+            tipo: isImg ? 'Imagem' : 'PDF',
+            dataUrl: isImg ? generateSampleSvgDataUrl(file.name, fallbackTitle) : generateRealPdfDataUrl(file.name, [fallbackTitle])
+          });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =====================================================================
+       AUTENTICAÇÃO, CONTAS DEMO E PERSONALIZAÇÃO DE CORES POR UTILIZADOR
+       ===================================================================== */
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    function getActiveStudentForContext(user) {
+      if (!user) return null;
+      if (user.perfil === 'ALUNO') {
+        return state.alunos.find(a => a.id === user.alunoId) || state.alunos[0];
+      }
+      if (user.perfil === 'ENCARREGADO') {
+        const filhos = user.filhosIds || [];
+        const chosen = filhos.includes(state.activeGuardianChildId) ? state.activeGuardianChildId : filhos[0];
+        return state.alunos.find(a => a.id === chosen) || state.alunos[0];
+      }
+      return null;
+    }
+
+    function renderDemoAccounts() {
+      const grid = document.getElementById('demo-accounts-grid');
+      if (!grid) return;
+      const demos = [
+        { id: 'u-dir', label: 'Diretor / Pedagógico', sub: 'diretor@colegio.ao', badge: 'Admin' },
+        { id: 'u-sec', label: 'Secretaria Académica', sub: 'secretaria@colegio.ao', badge: 'Caixa & Matrículas' },
+        { id: 'u-prof1', label: 'Professor (Mat / Fís)', sub: '923111222', badge: 'Docente' },
+        { id: 'u-enc1', label: 'Encarregado (2 Filhos)', sub: '923444555', badge: 'Família' },
+        { id: 'u-al3', label: 'Aluno (11.ª Classe)', sub: '2026-1024', badge: 'Estudante' },
+        { id: 'u-temp', label: '1.º Acesso (Troca Senha)', sub: '923999888', badge: 'Senha Temp.' }
+      ];
+
+      grid.innerHTML = demos.map(d => `
+        <button type="button" onclick="quickDemoLogin('${d.id}')"
+          class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/60 transition flex items-center justify-between gap-2 group">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 group-hover:text-sky-900 truncate">${d.label}</div>
+            <div class="text-[11px] text-slate-500 font-mono truncate">${d.sub}</div>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 group-hover:bg-sky-600 group-hover:text-white shrink-0">${d.badge}</span>
+        </button>
+      `).join('');
+    }
+
+    function quickDemoLogin(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      document.getElementById('login-identifier').value = u.login;
+      document.getElementById('login-password').value = u.senha;
+      authenticateUser(u);
+    }
+
+    function authenticateUser(user) {
+      state.currentUserId = user.id;
+      if (user.perfil === 'ENCARREGADO' && user.filhosIds && user.filhosIds.length) {
+        state.activeGuardianChildId = user.filhosIds[0];
+      }
+      saveState();
+
+      if (user.deveAlterarSenha) {
+        const modal = document.getElementById('first-login-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        return;
+      }
+
+      enterAuthenticatedApp(user);
+    }
+
+    function enterAuthenticatedApp(user) {
+      document.getElementById('login-screen').classList.add('hidden');
+      const shell = document.getElementById('app-shell');
+      shell.classList.remove('hidden');
+      shell.classList.add('flex');
+
+      applyBrandingAndTheme();
+      setupHeaderAndSidebar(user);
+      navigateTo('dashboard');
+      showToast(`Bem-vindo(a) ao SIGA, ${user.nome}!`, 'success');
+    }
+
+    function logoutUser() {
+      state.currentUserId = null;
+      saveState();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('flex');
+      document.getElementById('login-screen').classList.remove('hidden');
+      applyBrandingAndTheme();
+      showToast('Sessão terminada com segurança.', 'info');
+    }
+
+    function hexToRgb(hex) {
+      const clean = (hex || '#0F294A').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      if (Number.isNaN(num)) return { r: 15, g: 41, b: 74 };
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function shadeHex(hex, percent) {
+      const { r, g, b } = hexToRgb(hex);
+      const adj = v => Math.max(0, Math.min(255, Math.round(v + (v * percent) / 100)));
+      return `#${[adj(r), adj(g), adj(b)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function isLightColor(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+    }
+
+    function getUserThemeConfig(userId) {
+      const base = state.branding.schoolColor || '#0F294A';
+      const saved = (state.userThemes && userId && state.userThemes[userId]) ? state.userThemes[userId] : {};
+      return {
+        accentColor: saved.accentColor || base,
+        topbarColor: saved.topbarColor || '#FFFFFF',
+        sidebarColor: saved.sidebarColor || base
+      };
+    }
+
+    function applyBrandingAndTheme() {
+      const user = getCurrentUser();
+      const theme = user ? getUserThemeConfig(user.id) : {
+        accentColor: state.branding.schoolColor || '#0F294A',
+        topbarColor: '#FFFFFF',
+        sidebarColor: state.branding.schoolColor || '#0F294A'
+      };
+
+      const { r, g, b } = hexToRgb(theme.accentColor);
+      const root = document.documentElement;
+      root.style.setProperty('--brand-color', theme.accentColor);
+      root.style.setProperty('--brand-dark', shadeHex(theme.accentColor, -22));
+      root.style.setProperty('--brand-soft', `rgba(${r}, ${g}, ${b}, 0.12)`);
+      root.style.setProperty('--brand-ring', `rgba(${r}, ${g}, ${b}, 0.25)`);
+
+      const topLight = isLightColor(theme.topbarColor);
+      root.style.setProperty('--topbar-bg', theme.topbarColor);
+      root.style.setProperty('--topbar-fg', topLight ? '#0F172A' : '#FFFFFF');
+      root.style.setProperty('--topbar-muted', topLight ? '#475569' : 'rgba(255,255,255,0.78)');
+      root.style.setProperty('--topbar-border', topLight ? '#E2E8F0' : 'rgba(255,255,255,0.16)');
+
+      const sideLight = isLightColor(theme.sidebarColor);
+      root.style.setProperty('--sidebar-bg', theme.sidebarColor);
+      root.style.setProperty('--sidebar-fg', sideLight ? '#0F172A' : '#FFFFFF');
+      root.style.setProperty('--sidebar-fg-muted', sideLight ? 'rgba(15,23,42,0.8)' : 'rgba(255,255,255,0.85)');
+      root.style.setProperty('--sidebar-border', sideLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.16)');
+      root.style.setProperty('--sidebar-hover', sideLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.14)');
+
+      const schoolName = state.branding.schoolName || 'Colégio ÍCAROS';
+      document.getElementById('header-school-name').textContent = schoolName;
+      document.getElementById('login-school-subtitle').textContent = `${schoolName} • Ensino Primário, I e II Ciclos`;
+
+      const logoImg = `<img src="${state.branding.logoDataUrl}" alt="Logotipo SIGA" class="w-full h-full object-contain p-0.5" />`;
+      document.getElementById('header-logo-wrap').innerHTML = logoImg;
+      document.getElementById('login-logo-box').innerHTML = logoImg;
+
+      // WhatsApp Secretaria EXCLUSIVO para Encarregado ou Aluno
+      const waBtn = document.getElementById('whatsapp-secretary-fab');
+      if (user && (user.perfil === 'ENCARREGADO' || user.perfil === 'ALUNO')) {
+        const waNum = (state.branding.whatsappSecretaria || '244923100002').replace(/\D/g, '');
+        const st = getActiveStudentForContext(user);
+        const msg = st
+          ? `Olá Secretaria do ${schoolName} (SIGA), sou ${user.nome} (Estudante: ${st.nome} - ${st.classe}). Preciso de apoio.`
+          : `Olá Secretaria do ${schoolName} (SIGA), sou ${user.nome}. Preciso de apoio.`;
+        waBtn.href = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+        waBtn.classList.remove('hidden');
+        waBtn.classList.add('flex');
+      } else {
+        waBtn.classList.add('hidden');
+        waBtn.classList.remove('flex');
+      }
+    }
+
+    function getMenuForRole(perfil) {
+      const menus = {
+        DIRETOR: [
+          { id: 'dashboard', label: 'Painel Executivo' },
+          { id: 'rh', label: 'Recursos Humanos (CRUD)' },
+          { id: 'assiduidade', label: 'Assiduidade & Feriados' },
+          { id: 'disciplinas', label: 'Gestão de Disciplinas' },
+          { id: 'horarios', label: 'Horários Escolares' },
+          { id: 'pautas-boletins', label: 'Pautas & Boletins' },
+          { id: 'auditoria-propinas', label: 'Auditoria de Propinas' },
+          { id: 'regulamentos', label: 'Regulamentos (PDF/Img)' },
+          { id: 'comunicados', label: 'Comunicados & Datas' },
+          { id: 'personalizacao', label: 'Cores & Logotipo' }
+        ],
+        SECRETARIA: [
+          { id: 'dashboard', label: 'Painel da Secretaria' },
+          { id: 'matriculas', label: 'Matrículas & Alunos' },
+             { id: 'assiduidade', label: 'Assiduidade & Feriados' },
+          { id: 'propinas-sec', label: 'Grelha de Propinas' },
+          { id: 'boletins-sec', label: 'Aprovação de Boletins' },
+          { id: 'horarios', label: 'Horários Escolares' },
+          { id: 'regulamentos', label: 'Regulamentos' },
+          { id: 'comunicados', label: 'Comunicados' },
+          { id: 'personalizacao', label: 'Minhas Cores' }
+        ],
+        PROFESSOR: [
+          { id: 'dashboard', label: 'Meu Painel Docente' },
+          { id: 'lancar-notas', label: 'Mini-Pautas & Notas' },
+          { id: 'faltas-alunos', label: 'Marcar Faltas Alunos' },
+          { id: 'materiais', label: 'Materiais de Aula' },
+          { id: 'horarios', label: 'Horários Escolares' },
+          { id: 'regulamentos', label: 'Regulamentos' },
+          { id: 'comunicados', label: 'Comunicados' },
+          { id: 'personalizacao', label: 'Minhas Cores' }
+        ],
+        ENCARREGADO: [
+          { id: 'dashboard', label: 'Resumo do Educando' },
+          { id: 'enc-boletim', label: 'Boletim & Comprovativo' },
+          { id: 'enc-propinas', label: 'Estado das Propinas' },
+          { id: 'materiais', label: 'Materiais de Aula' },
+          { id: 'horarios', label: 'Horário da Turma' },
+          { id: 'regulamentos', label: 'Regulamentos' },
+          { id: 'comunicados', label: 'Comunicados & Provas' },
+          { id: 'personalizacao', label: 'Minhas Cores' }
+        ],
+        ALUNO: [
+          { id: 'dashboard', label: 'Meu Painel Académico' },
+          { id: 'enc-boletim', label: 'Meu Boletim' },
+          { id: 'enc-propinas', label: 'Minhas Propinas' },
+          { id: 'materiais', label: 'Materiais de Aula' },
+          { id: 'horarios', label: 'Meu Horário' },
+          { id: 'regulamentos', label: 'Regulamentos' },
+          { id: 'comunicados', label: 'Comunicados & Provas' },
+          { id: 'personalizacao', label: 'Minhas Cores' }
+        ]
+      };
+      return menus[perfil] || [];
+    }
+
+    function setupHeaderAndSidebar(user) {
+      const roleNames = {
+        DIRETOR: 'Direção / Pedagógico',
+        SECRETARIA: 'Secretaria Académica',
+        PROFESSOR: 'Corpo Docente',
+        ENCARREGADO: 'Encarregado de Educação',
+        ALUNO: 'Estudante'
+      };
+      document.getElementById('header-role-badge').textContent = roleNames[user.perfil] || user.perfil;
+      document.getElementById('sidebar-user-name').textContent = user.nome;
+      document.getElementById('sidebar-user-detail').textContent = `${roleNames[user.perfil]} • ${user.login}`;
+
+      const childWrap = document.getElementById('guardian-child-selector-wrap');
+      const childSel = document.getElementById('guardian-child-select');
+      if (user.perfil === 'ENCARREGADO' && user.filhosIds && user.filhosIds.length) {
+        childWrap.classList.remove('hidden');
+        childWrap.classList.add('flex');
+        childSel.innerHTML = user.filhosIds.map(fid => {
+          const al = state.alunos.find(a => a.id === fid);
+          return al ? `<option value="${al.id}" ${al.id === state.activeGuardianChildId ? 'selected' : ''}>${al.nome} (${al.classe})</option>` : '';
+        }).join('');
+      } else {
+        childWrap.classList.add('hidden');
+        childWrap.classList.remove('flex');
+      }
+
+      renderSidebarMenu(user);
+    }
+
+    function renderSidebarMenu(user) {
+      const items = getMenuForRole(user.perfil);
+      const list = document.getElementById('sidebar-menu-list');
+      list.innerHTML = items.map(it => `
+        <button type="button" onclick="navigateTo('${it.id}')"
+          class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center justify-between ${state.activeRoute === it.id ? 'sidebar-link-active' : 'sidebar-link'}">
+          <span>${it.label}</span>
+          ${it.id === 'boletins-sec' ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold">${state.alunos.filter(a => a.boletimPedidoEstado === 'PENDENTE').length}</span>` : ''}
+        </button>
+      `).join('');
+    }
+
+    function toggleMobileSidebar() {
+      const sb = document.getElementById('sidebar-nav');
+      const bd = document.getElementById('sidebar-backdrop');
+      sb.classList.toggle('-translate-x-full');
+      bd.classList.toggle('hidden');
+    }
+
+    function switchGuardianChild(childId) {
+      state.activeGuardianChildId = childId;
+      saveState();
+      applyBrandingAndTheme();
+      navigateTo(state.activeRoute);
+    }
+
+    function navigateTo(routeId) {
+      const user = getCurrentUser();
+      if (!user) return;
+      state.activeRoute = routeId;
+      saveState();
+      renderSidebarMenu(user);
+      renderRoute(routeId, user);
+
+      const sb = document.getElementById('sidebar-nav');
+      if (sb && !sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        toggleMobileSidebar();
+      }
+    }
+
+    /* =====================================================================
+       ROTEADOR PRINCIPAL DAS VISTAS DO SIGA
+       ===================================================================== */
+    function renderRoute(routeId, user) {
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      switch (routeId) {
+        case 'dashboard':
+          main.innerHTML = renderDashboardView(user);
+          break;
+        case 'rh':
+          main.innerHTML = renderRhView();
+          attachRhListeners();
+          break;
+        case 'assiduidade':
+          main.innerHTML = renderAssiduidadeView();
+          break;
+        case 'disciplinas':
+          main.innerHTML = renderDisciplinasView();
+          break;
+        case 'horarios':
+          main.innerHTML = renderHorariosView(user);
+          break;
+        case 'pautas-boletins':
+          main.innerHTML = renderPautasBoletinsAdminView();
+          break;
+        case 'auditoria-propinas':
+          main.innerHTML = renderAuditoriaPropinasView();
+          break;
+        case 'matriculas':
+          main.innerHTML = renderMatriculasView();
+          attachMatriculasListeners();
+          break;
+        case 'propinas-sec':
+          main.innerHTML = renderPropinasSecretariaView();
+          break;
+        case 'boletins-sec':
+          main.innerHTML = renderBoletinsSecretariaView();
+          break;
+        case 'lancar-notas':
+          main.innerHTML = renderLancarNotasProfessorView(user);
+          break;
+        case 'faltas-alunos':
+          main.innerHTML = renderFaltasAlunosProfessorView(user);
+          break;
+        case 'materiais':
+          main.innerHTML = renderMateriaisView(user);
+          attachMateriaisListeners(user);
+          break;
+        case 'regulamentos':
+          main.innerHTML = renderRegulamentosView(user);
+          attachRegulamentosListeners(user);
+          break;
+        case 'comunicados':
+          main.innerHTML = renderComunicadosView(user);
+          attachComunicadosListeners(user);
+          break;
+        case 'enc-boletim':
+          main.innerHTML = renderEncarregadoBoletimView(user);
+          attachBoletimSolicitacaoListeners(user);
+          break;
+        case 'enc-propinas':
+          main.innerHTML = renderEncarregadoPropinasView(user);
+          break;
+        case 'personalizacao':
+          main.innerHTML = renderPersonalizacaoView(user);
+          break;
+        default:
+          main.innerHTML = renderDashboardView(user);
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       1. DASHBOARD POR PERFIL
+       --------------------------------------------------------------------- */
+    function renderDashboardView(user) {
+      if (user.perfil === 'DIRETOR') {
+        const totalProfs = state.funcionarios.filter(f => f.profissao.toLowerCase().includes('prof')).length;
+        const totalFuncs = state.funcionarios.length;
+        const totalReceitaPropinas = state.alunos.reduce((acc, al) => {
+          return acc + Object.values(al.propinas || {}).filter(p => p.estado === 'PAGO').reduce((s, p) => s + Number(p.valor || 0) + Number(p.multa || 0), 0);
+        }, 0);
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider brand-text">SIGA • Visão Executiva</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Painel da Direção Geral & Pedagógica</h2>
+              <p class="text-xs text-slate-500">${state.branding.schoolName} • ${state.branding.anoLectivo} (${state.branding.trimestreAtual})</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="navigateTo('rh')" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">+ Novo Funcionário</button>
+              <button type="button" onclick="navigateTo('pautas-boletins')" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50">Ver Boletins & Pautas</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Total de Salas de Aula</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${state.branding.totalSalas} Salas</div>
+              <div class="text-[11px] text-sky-700 font-semibold mt-1">2 Períodos: Manhã (07h–12h) e Tarde (13h–18h)</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Corpo Docente / Funcionários</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalProfs} Profs / ${totalFuncs} Total</div>
+              <div class="text-[11px] text-emerald-700 font-semibold mt-1">${state.disciplinas.length} disciplinas activas</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Estudantes Matriculados</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${state.alunos.length} Alunos</div>
+              <div class="text-[11px] text-slate-500 mt-1">${state.turmas.length} turmas organizadas</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Receita Auditada (Propinas + Multas)</div>
+              <div class="text-2xl font-extrabold text-emerald-700 mt-1">${formatKz(totalReceitaPropinas)}</div>
+              <div class="text-[11px] text-amber-700 font-semibold mt-1">${state.alunos.filter(a => a.boletimPedidoEstado === 'PENDENTE').length} boletim(ns) aguarda(m) secretaria</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-base">Resumo de Assiduidade da Equipa</h3>
+                <button type="button" onclick="navigateTo('assiduidade')" class="text-xs font-bold brand-text hover:underline">Gerir Assiduidade →</button>
+              </div>
+              <div class="space-y-2">
+                ${state.funcionarios.map(f => {
+                  const regs = state.assiduidadeFuncionarios.filter(r => r.funcionarioId === f.id);
+                  const pres = regs.filter(r => r.estado === 'PRESENTE').length;
+                  const faltas = regs.filter(r => r.estado.startsWith('FALTA')).length;
+                  return `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                      <div>
+                        <div class="font-bold text-slate-900">${f.nome}</div>
+                        <div class="text-slate-500">${f.profissao} • ${f.areaTrabalho}</div>
+                      </div>
+                      <div class="flex gap-2 font-bold">
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${pres} Presenças</span>
+                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">${faltas} Faltas</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-base">Últimos Comunicados & Calendário</h3>
+                <button type="button" onclick="navigateTo('comunicados')" class="text-xs font-bold brand-text hover:underline">Publicar Aviso →</button>
+              </div>
+              <div class="space-y-2.5">
+                ${state.comunicados.slice(0, 3).map(c => `
+                  <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800">${c.categoria}</span>
+                      <span class="text-slate-500 font-semibold">Data: ${c.dataEvento}</span>
+                    </div>
+                    <div class="font-bold text-slate-900 text-xs sm:text-sm mt-1">${c.titulo}</div>
+                    <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">${c.conteudo}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (user.perfil === 'PROFESSOR') {
+        const func = state.funcionarios.find(f => f.id === user.funcionarioId) || state.funcionarios[0];
+        const regs = state.assiduidadeFuncionarios.filter(r => r.funcionarioId === func.id);
+        const pres = regs.filter(r => r.estado === 'PRESENTE').length;
+        const atrasos = regs.filter(r => r.estado === 'ATRASO').length;
+        const faltas = regs.filter(r => r.estado.startsWith('FALTA')).length;
+
+        return `
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider brand-text">SIGA • Portal Docente</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Bem-vindo(a), ${func.nome}</h2>
+            <p class="text-xs text-slate-500">Disciplinas atribuídas: <strong>${(func.disciplinas || []).join(', ') || 'Nenhuma atribuída'}</strong></p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Minhas Presenças no Mês</div>
+              <div class="text-2xl font-extrabold text-emerald-700 mt-1">${pres} Dias</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Meus Atrasos</div>
+              <div class="text-2xl font-extrabold text-amber-600 mt-1">${atrasos} Registo(s)</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Minhas Faltas</div>
+              <div class="text-2xl font-extrabold text-rose-600 mt-1">${faltas} Falta(s)</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 class="font-bold text-slate-900 text-base">Acesso Rápido às Suas Turmas e Disciplinas</h3>
+            <div class="flex flex-wrap gap-3">
+              <button type="button" onclick="navigateTo('lancar-notas')" class="brand-btn px-4 py-2.5 rounded-xl text-xs font-bold">Lançar Notas / Mini-Pauta</button>
+              <button type="button" onclick="navigateTo('faltas-alunos')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Marcar Faltas aos Alunos</button>
+              <button type="button" onclick="navigateTo('materiais')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800">Submeter Material de Aula</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (user.perfil === 'SECRETARIA') {
+        const pendentesBol = state.alunos.filter(a => a.boletimPedidoEstado === 'PENDENTE').length;
+        return `
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider brand-text">SIGA • Secretaria Académica</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Painel Operacional da Secretaria</h2>
+            <p class="text-xs text-slate-500">Matrículas, controlo de propinas e validação de comprovativos de boletins.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Alunos Matriculados</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${state.alunos.length}</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Pedidos de Boletim Pendentes</div>
+              <div class="text-2xl font-extrabold text-amber-600 mt-1">${pendentesBol}</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-xs font-semibold text-slate-500">Turmas Activas</div>
+              <div class="text-2xl font-extrabold text-sky-700 mt-1">${state.turmas.length}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="navigateTo('matriculas')" class="brand-btn px-4 py-2.5 rounded-xl text-xs font-bold">+ Nova Matrícula</button>
+            <button type="button" onclick="navigateTo('propinas-sec')" class="px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Registar Pagamento de Propina</button>
+            <button type="button" onclick="navigateTo('boletins-sec')" class="px-4 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-bold">Validar Comprovativos (${pendentesBol})</button>
+          </div>
+        `;
+      }
+
+      // ENCARREGADO ou ALUNO
+      const st = getActiveStudentForContext(user);
+      if (!st) return `<div class="bg-white p-6 rounded-2xl">Nenhum estudante vinculado.</div>`;
+      const propPend = Object.entries(st.propinas || {}).filter(([, p]) => p.estado !== 'PAGO').length;
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider brand-text">SIGA • Portal da Família e Estudante</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">${st.nome}</h2>
+            <p class="text-xs text-slate-500">Processo: <strong>${st.numeroProcesso}</strong> • Classe: <strong>${st.classe}</strong> • Encarregado: ${st.encarregadoNome}</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="navigateTo('enc-boletim')" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Boletim Trimestral</button>
+            <button type="button" onclick="navigateTo('enc-propinas')" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800">Estado de Propinas</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500">Estado do Boletim (${state.branding.trimestreAtual})</div>
+            <div class="text-lg font-extrabold mt-1 ${st.boletimPedidoEstado === 'APROVADO' ? 'text-emerald-700' : 'text-amber-600'}">
+              ${st.boletimPedidoEstado === 'APROVADO' ? 'Liberado para Visualização' : st.boletimPedidoEstado === 'PENDENTE' ? 'Em Análise na Secretaria' : 'Disponível para Solicitar'}
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500">Propinas em Aberto</div>
+            <div class="text-lg font-extrabold mt-1 ${propPend > 0 ? 'text-rose-600' : 'text-emerald-700'}">${propPend} Mês(es) Pendente(s)</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500">Faltas Registadas</div>
+            <div class="text-lg font-extrabold text-slate-900 mt-1">${(st.faltas || []).length} Falta(s)</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">Comunicados, Datas de Provas & Férias</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${state.comunicados.map(c => `
+              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-800">${c.categoria}</span>
+                  <span class="text-slate-500 font-semibold">${c.dataEvento}</span>
+                </div>
+                <div class="font-bold text-slate-900 text-xs sm:text-sm mt-1.5">${c.titulo}</div>
+                <p class="text-xs text-slate-600 mt-1">${c.conteudo}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------------------------------------------------------------------
+       2. RECURSOS HUMANOS (CRUD + PROFISSÕES + CONTA AUTO + ELIMINAÇÃO CHAVE)
+       --------------------------------------------------------------------- */
+    function renderRhView() {
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Recursos Humanos & Criação de Contas de Equipa</h2>
+          <p class="text-xs text-slate-500">Cadastre professores e funcionários com criação automática de conta (1.º acesso com troca de senha) e eliminação protegida por chave.</p>
+        </div>
+
+        <!-- Criar Novas Profissões e Áreas de Trabalho -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm">Profissões / Cargos do Colégio</h3>
+            <div class="flex flex-wrap gap-1.5">
+              ${state.profissoes.map(p => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">${p}</span>`).join('')}
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="new-profissao-input" placeholder="Nova profissão (ex: Bibliotecário)" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+              <button type="button" onclick="addProfissao()" class="brand-btn px-3.5 py-1.5 rounded-xl text-xs font-bold">Adicionar</button>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm">Áreas de Trabalho</h3>
+            <div class="flex flex-wrap gap-1.5">
+              ${state.areasTrabalho.map(a => `<span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-200 text-xs font-semibold">${a}</span>`).join('')}
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="new-area-input" placeholder="Nova área (ex: Laboratórios)" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+              <button type="button" onclick="addAreaTrabalho()" class="brand-btn px-3.5 py-1.5 rounded-xl text-xs font-bold">Adicionar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formulário de Cadastro / Edição de Funcionário -->
+        <form id="rh-form" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4" novalidate>
+          <div class="flex items-center justify-between">
+            <h3 id="rh-form-title" class="font-bold text-slate-900 text-base">Cadastrar Novo Funcionário / Professor</h3>
+            <input type="hidden" id="rh-edit-id" value="" />
+            <button type="button" id="rh-cancel-edit" onclick="resetRhForm()" class="hidden text-xs font-bold text-rose-600 hover:underline">Cancelar Edição</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo <span class="text-rose-600">*</span></label>
+              <input type="text" id="rh-nome" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Profissão / Cargo <span class="text-rose-600">*</span></label>
+              <select id="rh-profissao" onchange="toggleRhDisciplinasBox()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${state.profissoes.map(p => `<option value="${p}">${p}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Área de Trabalho <span class="text-rose-600">*</span></label>
+              <select id="rh-area" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${state.areasTrabalho.map(a => `<option value="${a}">${a}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Bilhete de Identidade (BI) <span class="text-rose-600">*</span></label>
+              <input type="text" id="rh-bi" placeholder="Ex: 004829104LA041" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Contacto (Será o Login da Conta) <span class="text-rose-600">*</span></label>
+              <input type="text" id="rh-contacto" placeholder="Ex: 923555666" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Morada <span class="text-rose-600">*</span></label>
+              <input type="text" id="rh-morada" placeholder="Bairro, Rua, Município" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Data de Início de Trabalho <span class="text-rose-600">*</span></label>
+              <input type="date" id="rh-inicio" value="2026-09-01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Salário Base Acordado (Kz) <span class="text-rose-600">*</span></label>
+              <input type="number" id="rh-salario" placeholder="250000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Desconto por Falta Injustificada (Kz)</label>
+              <input type="number" id="rh-desconto" value="8000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+          </div>
+
+          <div id="rh-disciplinas-box" class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+            <label class="block text-xs font-bold text-sky-950">Disciplinas que o(a) Professor(a) vai Lecionar (Alterável) <span class="text-rose-600">*</span></label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${state.disciplinas.map(d => `
+                <label class="flex items-center gap-2 text-xs text-slate-800 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
+                  <input type="checkbox" name="rh-disc-chk" value="${d}" class="rounded border-slate-300" />
+                  <span class="truncate">${d}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="brand-btn px-5 py-2.5 rounded-xl text-xs font-bold">Guardar Registo & Gerar Conta</button>
+          </div>
+        </form>
+
+        <!-- Lista de Funcionários -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3.5">Nome / BI</th>
+                <th class="p-3.5">Cargo & Área</th>
+                <th class="p-3.5">Disciplinas / Conta</th>
+                <th class="p-3.5">Salário Base</th>
+                <th class="p-3.5 text-right">Acções</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.funcionarios.map(f => `
+                <tr class="hover:bg-slate-50">
+                  <td class="p-3.5">
+                    <div class="font-bold text-slate-900">${f.nome}</div>
+                    <div class="text-slate-500">BI: ${f.bi} • Tel: ${f.contacto}</div>
+                  </td>
+                  <td class="p-3.5">
+                    <div class="font-semibold text-slate-800">${f.profissao}</div>
+                    <div class="text-slate-500">${f.areaTrabalho} • Início: ${f.dataInicio}</div>
+                  </td>
+                  <td class="p-3.5">
+                    ${f.disciplinas && f.disciplinas.length ? `<div class="font-semibold text-sky-800">${f.disciplinas.join(', ')}</div>` : '<span class="text-slate-400">Administrativo</span>'}
+                    <div class="text-[11px] text-emerald-700 font-mono">Login: ${f.contacto}</div>
+                  </td>
+                  <td class="p-3.5 font-extrabold text-slate-900">${formatKz(f.salarioBase)}</td>
+                  <td class="p-3.5 text-right space-x-1.5">
+                    <button type="button" onclick="editFuncionario('${f.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">Editar</button>
+                    <button type="button" onclick="requestKeyVerifiedDelete('FUNCIONARIO', '${f.id}', '${f.nome.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white font-bold">Eliminar</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function toggleRhDisciplinasBox() {
+      const prof = document.getElementById('rh-profissao').value.toLowerCase();
+      const box = document.getElementById('rh-disciplinas-box');
+      if (prof.includes('prof') || prof.includes('docente')) {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function addProfissao() {
+      const inp = document.getElementById('new-profissao-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.profissoes.includes(val)) {
+        state.profissoes.push(val);
+        saveState();
+        showToast(`Profissão "${val}" adicionada!`, 'success');
+        navigateTo('rh');
+      }
+    }
+
+    function addAreaTrabalho() {
+      const inp = document.getElementById('new-area-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.areasTrabalho.includes(val)) {
+        state.areasTrabalho.push(val);
+        saveState();
+        showToast(`Área "${val}" adicionada!`, 'success');
+        navigateTo('rh');
+      }
+    }
+
+    function editFuncionario(funcId) {
+      const f = state.funcionarios.find(x => x.id === funcId);
+      if (!f) return;
+      document.getElementById('rh-edit-id').value = f.id;
+      document.getElementById('rh-form-title').textContent = `Editar Registo: ${f.nome}`;
+      document.getElementById('rh-cancel-edit').classList.remove('hidden');
+      document.getElementById('rh-nome').value = f.nome;
+      document.getElementById('rh-profissao').value = f.profissao;
+      document.getElementById('rh-area').value = f.areaTrabalho;
+      document.getElementById('rh-bi').value = f.bi;
+      document.getElementById('rh-contacto').value = f.contacto;
+      document.getElementById('rh-morada').value = f.morada;
+      document.getElementById('rh-inicio').value = f.dataInicio;
+      document.getElementById('rh-salario').value = f.salarioBase;
+      document.getElementById('rh-desconto').value = f.descontoPorFalta || 0;
+
+      toggleRhDisciplinasBox();
+      document.querySelectorAll('input[name="rh-disc-chk"]').forEach(chk => {
+        chk.checked = (f.disciplinas || []).includes(chk.value);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetRhForm() {
+      navigateTo('rh');
+    }
+
+    function attachRhListeners() {
+      const form = document.getElementById('rh-form');
+      if (!form) return;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const editId = document.getElementById('rh-edit-id').value;
+        const nome = document.getElementById('rh-nome').value.trim();
+        const profissao = document.getElementById('rh-profissao').value;
+        const areaTrabalho = document.getElementById('rh-area').value;
+        const bi = document.getElementById('rh-bi').value.trim();
+        const contacto = document.getElementById('rh-contacto').value.trim();
+        const morada = document.getElementById('rh-morada').value.trim();
+        const dataInicio = document.getElementById('rh-inicio').value;
+        const salarioBase = Number(document.getElementById('rh-salario').value);
+        const descontoPorFalta = Number(document.getElementById('rh-desconto').value || 0);
+
+        const isProf = profissao.toLowerCase().includes('prof') || profissao.toLowerCase().includes('docente');
+        const disciplinas = isProf
+          ? Array.from(document.querySelectorAll('input[name="rh-disc-chk"]:checked')).map(c => c.value)
+          : [];
+
+        if (!nome || !bi || !contacto || !morada || !dataInicio || !salarioBase) {
+          showToast('Preencha todos os campos obrigatórios (*) do funcionário.', 'error');
+          return;
+        }
+        if (isProf && disciplinas.length === 0) {
+          showToast('Selecione pelo menos uma disciplina para o(a) Professor(a) (*).', 'error');
+          return;
+        }
+
+        if (editId) {
+          const idx = state.funcionarios.findIndex(x => x.id === editId);
+          if (idx >= 0) {
+            state.funcionarios[idx] = {
+              ...state.funcionarios[idx],
+              nome, profissao, areaTrabalho, bi, contacto, morada, dataInicio, salarioBase, descontoPorFalta, disciplinas
+            };
+            const u = state.users.find(u => u.id === state.funcionarios[idx].userId);
+            if (u) {
+              u.nome = nome;
+              u.login = contacto;
+              u.perfil = isProf ? 'PROFESSOR' : (profissao.toLowerCase().includes('secret') ? 'SECRETARIA' : 'DIRETOR');
+            }
+          }
+          saveState();
+          showToast('Dados do funcionário e disciplinas atualizados com sucesso!', 'success');
+          navigateTo('rh');
+          return;
+        }
+
+        const newFuncId = 'f-' + Date.now();
+        const newUserId = 'u-' + Date.now();
+        const tempPass = 'SIGA@' + Math.floor(100 + Math.random() * 900);
+        const perfilConta = isProf ? 'PROFESSOR' : (profissao.toLowerCase().includes('secret') ? 'SECRETARIA' : 'DIRETOR');
+
+        state.funcionarios.push({
+          id: newFuncId, userId: newUserId, nome, profissao, areaTrabalho, bi, morada, contacto, dataInicio,
+          salarioBase, descontoPorFalta, disciplinas
+        });
+
+        state.users.push({
+          id: newUserId, nome, login: contacto, senha: tempPass, perfil: perfilConta,
+          deveAlterarSenha: true, funcionarioId: newFuncId
+        });
+
+        saveState();
+        document.getElementById('credentials-modal-body').innerHTML = `
+          <div><strong>Colaborador:</strong> ${nome} (${profissao})</div>
+          <div><strong>Perfil de Acesso:</strong> ${perfilConta}</div>
+          <div><strong>Identificador (Login):</strong> <span class="font-mono font-bold">${contacto}</span></div>
+          <div><strong>Senha Temporária:</strong> <span class="font-mono font-bold text-rose-700">${tempPass}</span></div>
+          <div class="text-[11px] text-slate-500 pt-1">No primeiro acesso ao SIGA, o sistema exigirá a troca imediata desta senha.</div>
+        `;
+        const m = document.getElementById('credentials-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        navigateTo('rh');
+      });
+    }
+
+    function requestKeyVerifiedDelete(entityType, entityId, label) {
+      const code = 'SIGA-' + Math.floor(1000 + Math.random() * 9000);
+      pendingDeletion = { entityType, entityId, code };
+      document.getElementById('del-target-label').textContent = label;
+      document.getElementById('del-chief-email').textContent = state.branding.chiefEmail || 'direcao.geral@colegio.ao';
+      document.getElementById('del-generated-code').textContent = code;
+      document.getElementById('del-code-input').value = '';
+      const modal = document.getElementById('delete-key-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteKeyModal() {
+      pendingDeletion = null;
+      const modal = document.getElementById('delete-key-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeleteWithKey() {
+      if (!pendingDeletion) return;
+      const typed = document.getElementById('del-code-input').value.trim().toUpperCase();
+      if (typed !== pendingDeletion.code) {
+        showToast('Chave de autorização incorreta! Verifique o código enviado ao Chefe Máximo.', 'error');
+        return;
+      }
+      if (pendingDeletion.entityType === 'FUNCIONARIO') {
+        const f = state.funcionarios.find(x => x.id === pendingDeletion.entityId);
+        state.funcionarios = state.funcionarios.filter(x => x.id !== pendingDeletion.entityId);
+        if (f && f.userId) state.users = state.users.filter(u => u.id !== f.userId);
+        saveState();
+        closeDeleteKeyModal();
+        showToast('Funcionário eliminado após validação da chave.', 'success');
+        navigateTo('rh');
+      } else if (pendingDeletion.entityType === 'ALUNO') {
+        state.alunos = state.alunos.filter(a => a.id !== pendingDeletion.entityId);
+        saveState();
+        closeDeleteKeyModal();
+        showToast('Estudante eliminado após validação da chave.', 'success');
+        navigateTo('matriculas');
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       3. ASSIDUIDADE DIÁRIA (FINS DE SEMANA & FERIADOS BLOQUEADOS + AUDITORIA SALARIAL)
+       --------------------------------------------------------------------- */
+    function isWeekendDate(dateStr) {
+      if (!dateStr) return false;
+      const d = new Date(dateStr + 'T12:00:00');
+      const day = d.getDay();
+      return day === 0 || day === 6;
+    }
+
+    function getHolidayForDate(dateStr) {
+      return state.feriados.find(f => f.data === dateStr) || null;
+    }
+
+    function renderAssiduidadeView() {
+      const selectedDate = window.__assDate || '2026-12-04';
+      const weekend = isWeekendDate(selectedDate);
+      const holiday = getHolidayForDate(selectedDate);
+      const blocked = weekend || Boolean(holiday);
+
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Assiduidade Diária, Feriados & Auditoria Salarial</h2>
+          <p class="text-xs text-slate-500">Fins de semana e feriados ficam automaticamente bloqueados. Cada colaborador só pode ter 1 registo por dia.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Seleção de Data e Registo de Feriados -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Data de Marcação (Dias de Aulas)</label>
+              <input type="date" value="${selectedDate}" onchange="window.__assDate = this.value; navigateTo('assiduidade')"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+              ${weekend ? `<p class="mt-2 text-xs font-bold text-rose-700 bg-rose-50 p-2.5 rounded-xl border border-rose-200">Fim de semana selecionado: marcação desabilitada.</p>` : ''}
+              ${holiday ? `<p class="mt-2 text-xs font-bold text-amber-800 bg-amber-50 p-2.5 rounded-xl border border-amber-200">Feriado (${holiday.descricao}): marcação desabilitada.</p>` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 space-y-2">
+              <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider">Registar Novo Feriado</h4>
+              <input type="date" id="feriado-data" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+              <input type="text" id="feriado-desc" placeholder="Descrição do feriado" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+              <button type="button" onclick="addFeriado()" class="w-full brand-btn py-2 rounded-xl text-xs font-bold">Adicionar Feriado</button>
+              <div class="pt-2 space-y-1">
+                ${state.feriados.map(f => `<div class="text-[11px] bg-slate-100 px-2.5 py-1 rounded-lg flex justify-between"><span>${f.data}</span><strong>${f.descricao}</strong></div>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista Diária de Marcação -->
+          <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-slate-900 text-base">Registo do Dia: ${selectedDate}</h3>
+              <div class="flex gap-2">
+                <button type="button" ${blocked ? 'disabled' : ''} onclick="markAllPresent('${selectedDate}')"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-600 disabled:opacity-40 text-white text-xs font-bold">
+                  Marcar Todos Presentes
+                </button>
+                <button type="button" onclick="clearMonthlyAssiduidade()"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold">
+                  Fechar / Limpar Mês
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              ${state.funcionarios.map(f => {
+                const reg = state.assiduidadeFuncionarios.find(r => r.funcionarioId === f.id && r.data === selectedDate);
+                return `
+                  <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div class="font-bold text-slate-900 text-xs sm:text-sm">${f.nome}</div>
+                      <div class="text-[11px] text-slate-500">${f.profissao} • ${reg ? `Registado: <strong>${reg.estado}</strong> ${reg.motivo ? '(' + reg.motivo + ')' : ''}` : 'Ainda não marcado neste dia'}</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button type="button" ${blocked ? 'disabled' : ''} onclick="setStaffAttendance('${f.id}', '${selectedDate}', 'PRESENTE')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold disabled:opacity-40 ${reg && reg.estado === 'PRESENTE' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">Presente</button>
+                      <button type="button" ${blocked ? 'disabled' : ''} onclick="setStaffAttendance('${f.id}', '${selectedDate}', 'ATRASO')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold disabled:opacity-40 ${reg && reg.estado === 'ATRASO' ? 'bg-amber-500 text-white' : 'bg-white border border-slate-300 text-slate-700'}">Atraso</button>
+                      <button type="button" ${blocked ? 'disabled' : ''} onclick="setStaffJustifiedAbsence('${f.id}', '${selectedDate}')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold disabled:opacity-40 ${reg && reg.estado === 'FALTA_JUSTIFICADA' ? 'bg-sky-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">Falta Justif.</button>
+                      <button type="button" ${blocked ? 'disabled' : ''} onclick="setStaffAttendance('${f.id}', '${selectedDate}', 'FALTA_INJUSTIFICADA')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold disabled:opacity-40 ${reg && reg.estado === 'FALTA_INJUSTIFICADA' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">Falta Injust.</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Auditoria Salarial & Descontos por Falta -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3 overflow-x-auto">
+          <h3 class="font-bold text-slate-900 text-base">Auditoria de Pagamento de Funcionários & Descontos por Faltas</h3>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3">Funcionário</th>
+                <th class="p-3">Salário Base</th>
+                <th class="p-3">Faltas Injust.</th>
+                <th class="p-3">Desconto Aplicado</th>
+                <th class="p-3">Líquido a Pagar</th>
+                <th class="p-3">Estado Pagamento</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.funcionarios.map(f => {
+                const faltasInj = state.assiduidadeFuncionarios.filter(r => r.funcionarioId === f.id && r.estado === 'FALTA_INJUSTIFICADA').length;
+                const desc = faltasInj * Number(f.descontoPorFalta || 0);
+                const liq = Math.max(0, Number(f.salarioBase) - desc);
+                const pg = state.pagamentosStaff.find(p => p.funcionarioId === f.id) || { estado: 'EM_ATRASO' };
+                return `
+                  <tr>
+                    <td class="p-3 font-bold text-slate-900">${f.nome}</td>
+                    <td class="p-3">${formatKz(f.salarioBase)}</td>
+                    <td class="p-3 font-bold text-rose-700">${faltasInj}</td>
+                    <td class="p-3 text-rose-700">-${formatKz(desc)}</td>
+                    <td class="p-3 font-extrabold text-emerald-700">${formatKz(liq)}</td>
+                    <td class="p-3">
+                      <select onchange="updateStaffPaymentStatus('${f.id}', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-300 font-bold text-xs">
+                        <option value="PAGO" ${pg.estado === 'PAGO' ? 'selected' : ''}>Pago</option>
+                        <option value="EM_ATRASO" ${pg.estado === 'EM_ATRASO' ? 'selected' : ''}>Em Atraso</option>
+                      </select>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function addFeriado() {
+      const data = document.getElementById('feriado-data').value;
+      const descricao = document.getElementById('feriado-desc').value.trim();
+      if (!data || !descricao) { showToast('Preencha data e descrição do feriado.', 'error'); return; }
+      state.feriados.push({ data, descricao });
+      saveState();
+      showToast('Feriado registado! A assiduidade ficará bloqueada nesta data.', 'success');
+      navigateTo('assiduidade');
+    }
+
+    function setStaffAttendance(funcId, dateStr, estado, motivo = '') {
+      if (isWeekendDate(dateStr) || getHolidayForDate(dateStr)) {
+        showToast('Não é permitido marcar assiduidade em fins de semana ou feriados.', 'error');
+        return;
+      }
+      const existingIdx = state.assiduidadeFuncionarios.findIndex(r => r.funcionarioId === funcId && r.data === dateStr);
+      if (existingIdx >= 0) {
+        state.assiduidadeFuncionarios[existingIdx] = { ...state.assiduidadeFuncionarios[existingIdx], estado, motivo };
+      } else {
+        state.assiduidadeFuncionarios.push({ id: 'ass-' + Date.now() + Math.random(), funcionarioId: funcId, data: dateStr, estado, motivo });
+      }
+      saveState();
+      showToast('Assiduidade registada para o dia selecionado.', 'success');
+      navigateTo('assiduidade');
+    }
+
+    function setStaffJustifiedAbsence(funcId, dateStr) {
+      const motivo = window.prompt('Informe o motivo da falta justificada (ex: Atestado médico):');
+      if (!motivo || !motivo.trim()) {
+        showToast('É obrigatório indicar o motivo para falta justificada.', 'warning');
+        return;
+      }
+      setStaffAttendance(funcId, dateStr, 'FALTA_JUSTIFICADA', motivo.trim());
+    }
+
+    function markAllPresent(dateStr) {
+      if (isWeekendDate(dateStr) || getHolidayForDate(dateStr)) return;
+      state.funcionarios.forEach(f => {
+        const idx = state.assiduidadeFuncionarios.findIndex(r => r.funcionarioId === f.id && r.data === dateStr);
+        if (idx >= 0) state.assiduidadeFuncionarios[idx].estado = 'PRESENTE';
+        else state.assiduidadeFuncionarios.push({ id: 'ass-' + Date.now() + f.id, funcionarioId: f.id, data: dateStr, estado: 'PRESENTE', motivo: '' });
+      });
+      saveState();
+      showToast('Todos os funcionários marcados como Presentes.', 'success');
+      navigateTo('assiduidade');
+    }
+
+    function clearMonthlyAssiduidade() {
+      state.assiduidadeFuncionarios = [];
+      saveState();
+      showToast('Registos mensais de assiduidade encerrados/limpos pela Direção.', 'info');
+      navigateTo('assiduidade');
+    }
+
+    function updateStaffPaymentStatus(funcId, estado) {
+      const idx = state.pagamentosStaff.findIndex(p => p.funcionarioId === funcId);
+      if (idx >= 0) state.pagamentosStaff[idx].estado = estado;
+      else state.pagamentosStaff.push({ id: 'ps-' + Date.now(), funcionarioId: funcId, mes: 'Dezembro', estado });
+      saveState();
+      showToast('Estado salarial atualizado na auditoria.', 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+       4. GESTÃO DE DISCIPLINAS (PEDAGÓGICO)
+       --------------------------------------------------------------------- */
+    function renderDisciplinasView() {
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Gestão de Disciplinas Curriculares</h2>
+          <p class="text-xs text-slate-500">Cadastre e organize as disciplinas do Ensino Primário, I Ciclo e II Ciclo.</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="new-disc-input" placeholder="Nome da nova disciplina (ex: Educação Moral e Cívica)" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
+            <button type="button" onclick="addDisciplina()" class="brand-btn px-5 py-2 rounded-xl text-xs font-bold">+ Cadastrar Disciplina</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            ${state.disciplinas.map((d, idx) => `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-900">${d}</span>
+                <button type="button" onclick="removeDisciplina(${idx})" class="text-rose-600 hover:underline font-bold">Remover</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addDisciplina() {
+      const inp = document.getElementById('new-disc-input');
+      const val = inp.value.trim();
+      if (!val) { showToast('Informe o nome da disciplina.', 'error'); return; }
+      if (!state.disciplinas.includes(val)) {
+        state.disciplinas.push(val);
+        saveState();
+        showToast(`Disciplina "${val}" cadastrada!`, 'success');
+        navigateTo('disciplinas');
+      }
+    }
+
+    function removeDisciplina(idx) {
+      state.disciplinas.splice(idx, 1);
+      saveState();
+      showToast('Disciplina removida.', 'info');
+      navigateTo('disciplinas');
+    }
+
+    /* ---------------------------------------------------------------------
+       5. HORÁRIOS ESCOLARES (07:00-12:00 E 13:00-18:00 + LOGOTIPO + IMPRESSÃO)
+       --------------------------------------------------------------------- */
+    function renderHorariosView(user) {
+      const isDir = user.perfil === 'DIRETOR';
+      const st = getActiveStudentForContext(user);
+      const visibleTurmas = (user.perfil === 'ALUNO' && st)
+        ? state.turmas.filter(t => t.id === st.turmaId)
+        : state.turmas;
+
+      const selectedTurmaId = (user.perfil === 'ALUNO' && st)
+        ? st.turmaId
+        : (window.__horTurmaId && visibleTurmas.some(t => t.id === window.__horTurmaId) ? window.__horTurmaId : visibleTurmas[0]?.id);
+
+      const turma = state.turmas.find(t => t.id === selectedTurmaId) || visibleTurmas[0];
+      const profs = state.funcionarios.filter(f => f.disciplinas && f.disciplinas.length > 0);
+      const chosenProfId = window.__horProfId || (profs[0]?.id || '');
+      const chosenProf = profs.find(p => p.id === chosenProfId) || profs[0];
+
+      const dias = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
+      const blocos = (turma && turma.turno.includes('Tarde'))
+        ? ['13:00 - 14:30', '14:30 - 16:00', '16:15 - 18:00']
+        : ['07:00 - 08:30', '08:30 - 10:00', '10:15 - 12:00'];
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Horários Escolares (07:00–12:00 e 13:00–18:00)</h2>
+            <p class="text-xs text-slate-500">${user.perfil === 'ALUNO' ? 'Visualização exclusiva do horário da sua turma.' : 'Consulte e imprima os horários oficiais com o logotipo da instituição.'}</p>
+          </div>
+          <button type="button" onclick="window.print()" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Imprimir Horário</button>
+        </div>
+
+        ${isDir ? `
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3 no-print">
+            <h3 class="font-bold text-slate-900 text-sm">Criar / Atualizar Aula no Horário</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Turma / Classe</label>
+                <select id="hor-new-turma" onchange="window.__horTurmaId = this.value; navigateTo('horarios')" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  ${state.turmas.map(t => `<option value="${t.id}" ${t.id === selectedTurmaId ? 'selected' : ''}>${t.nome} (${t.turno.split(' ')[0]})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Professor (e suas cadeiras)</label>
+                <select id="hor-new-prof" onchange="window.__horProfId = this.value; navigateTo('horarios')" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  ${profs.map(p => `<option value="${p.id}" ${p.id === chosenProfId ? 'selected' : ''}>${p.nome} [${p.disciplinas.join(', ')}]</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Disciplina do Docente</label>
+                <select id="hor-new-disc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  ${(chosenProf?.disciplinas || state.disciplinas).map(d => `<option value="${d}">${d}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Dia da Semana</label>
+                <select id="hor-new-dia" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  ${dias.map(d => `<option value="${d}">${d}-feira</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Bloco Horário</label>
+                <select id="hor-new-bloco" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  ${blocos.map(b => `<option value="${b}">${b}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="saveHorarioSlot()" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Guardar no Horário</button>
+            </div>
+          </div>
+        ` : (user.perfil !== 'ALUNO' ? `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center gap-3 no-print">
+            <span class="text-xs font-bold text-slate-700">Selecionar Turma:</span>
+            <select onchange="window.__horTurmaId = this.value; navigateTo('horarios')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">
+              ${visibleTurmas.map(t => `<option value="${t.id}" ${t.id === selectedTurmaId ? 'selected' : ''}>${t.nome} — ${t.turno}</option>`).join('')}
+            </select>
+          </div>
+        ` : '')}
+
+        <!-- Folha Oficial de Horário -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-300 shadow-xs print-sheet space-y-4">
+          <div class="flex items-center justify-between border-b-2 border-slate-900 pb-4">
+            <div class="flex items-center gap-3">
+              <img src="${state.branding.logoDataUrl}" alt="Logo" class="w-14 h-14 object-contain" />
+              <div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">SIGA — Sistema Integrado de Gestão Acadêmica</div>
+                <h3 class="text-lg font-extrabold text-slate-900">${state.branding.schoolName}</h3>
+                <p class="text-xs text-slate-600">Horário Oficial • Turma: <strong>${turma?.nome}</strong> • Período: <strong>${turma?.turno}</strong> • ${turma?.sala}</p>
+              </div>
+            </div>
+            <div class="text-right text-xs text-slate-600">
+              <div>Ano Lectivo: <strong>${state.branding.anoLectivo}</strong></div>
+              <div>Contacto: ${state.branding.contactoGeral}</div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse border border-slate-400 text-xs">
+              <thead>
+                <tr class="bg-slate-900 text-white">
+                  <th class="border border-slate-400 p-2.5 w-32">Horário</th>
+                  ${dias.map(d => `<th class="border border-slate-400 p-2.5">${d}-feira</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${blocos.map(bloco => `
+                  <tr>
+                    <td class="border border-slate-400 p-2.5 font-extrabold bg-slate-100 text-slate-900">${bloco}</td>
+                    ${dias.map(dia => {
+                      const slot = state.horarios.find(h => h.turmaId === turma?.id && h.dia === dia && h.bloco === bloco);
+                      const prof = slot ? state.funcionarios.find(f => f.id === slot.professorId) : null;
+                      return `
+                        <td class="border border-slate-400 p-2.5 align-top">
+                          ${slot ? `
+                            <div class="font-extrabold text-slate-900">${slot.disciplina}</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">${prof ? prof.nome : 'Docente'}</div>
+                          ` : '<span class="text-slate-300">—</span>'}
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveHorarioSlot() {
+      const turmaId = document.getElementById('hor-new-turma').value;
+      const professorId = document.getElementById('hor-new-prof').value;
+      const disciplina = document.getElementById('hor-new-disc').value;
+      const dia = document.getElementById('hor-new-dia').value;
+      const bloco = document.getElementById('hor-new-bloco').value;
+
+      const idx = state.horarios.findIndex(h => h.turmaId === turmaId && h.dia === dia && h.bloco === bloco);
+      if (idx >= 0) {
+        state.horarios[idx] = { ...state.horarios[idx], professorId, disciplina };
+      } else {
+        state.horarios.push({ id: 'h-' + Date.now(), turmaId, dia, bloco, disciplina, professorId });
+      }
+      saveState();
+      showToast('Horário atualizado com sucesso!', 'success');
+      navigateTo('horarios');
+    }
+
+    /* ---------------------------------------------------------------------
+       6. PAUTAS & BOLETIM OFICIAL (MODELO REAL ANGOLANO COM LOGOTIPO & CARIMBO)
+       --------------------------------------------------------------------- */
+    function renderBoletimOficialCard(student) {
+      const turma = state.turmas.find(t => t.id === student.turmaId);
+      const discKeys = Object.keys(student.notas || {});
+      return `
+        <div class="bg-white p-6 sm:p-8 rounded-2xl border-2 border-slate-400 shadow-md print-sheet max-w-3xl mx-auto space-y-5">
+          <!-- Cabeçalho com Logotipo -->
+          <div class="flex flex-col items-center text-center border-b-2 border-slate-300 pb-4">
+            <img src="${state.branding.logoDataUrl}" alt="Logotipo" class="w-16 h-16 object-contain mb-1" />
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-800">SIGA — Sistema Integrado de Gestão Acadêmica</div>
+            <h3 class="text-lg font-extrabold text-slate-900 uppercase">${state.branding.schoolName}</h3>
+            <p class="text-[11px] text-slate-500">Ensino Primário, I e II Ciclos • Boletim de Aproveitamento Trimestral</p>
+          </div>
+
+          <!-- Dados do Estudante -->
+          <div class="space-y-2 text-xs sm:text-sm">
+            <div class="border-b border-slate-400 pb-1">
+              <span class="font-bold text-slate-700">Nome:</span>
+              <span class="font-extrabold text-slate-900 ml-2">${student.nome}</span>
+            </div>
+            <div class="flex flex-wrap justify-between gap-3 border-b border-slate-400 pb-1 text-xs">
+              <div><span class="font-bold">Classe:</span> <strong>${student.classe}</strong></div>
+              <div><span class="font-bold">Turno:</span> <strong>${turma ? turma.turno.split(' ')[0] : 'Manhã'}</strong></div>
+              <div><span class="font-bold">Trimestre:</span> <strong>${state.branding.trimestreAtual}</strong></div>
+              <div><span class="font-bold">Ano Lectivo:</span> <strong>${state.branding.anoLectivo}</strong></div>
+            </div>
+          </div>
+
+          <!-- Tabela de Disciplinas, MAC, NPT, MT 1 e Obs Lateral -->
+          <table class="w-full border-collapse border border-slate-600 text-xs">
+            <thead>
+              <tr class="bg-amber-100/70 text-slate-900 font-extrabold">
+                <th class="border border-slate-600 p-2 text-left">Disciplina</th>
+                <th class="border border-slate-600 p-2 text-center w-16">MAC</th>
+                <th class="border border-slate-600 p-2 text-center w-16">NPT</th>
+                <th class="border border-slate-600 p-2 text-center w-16">MT 1</th>
+                <th class="border border-slate-600 p-2 text-center w-24">Obs</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${discKeys.map((disc, idx) => {
+                const n = student.notas[disc];
+                const mt = calcMedia(n);
+                return `
+                  <tr>
+                    <td class="border border-slate-600 p-2 font-bold text-slate-900">${disc}</td>
+                    <td class="border border-slate-600 p-2 text-center font-semibold text-blue-900">${n.mac}</td>
+                    <td class="border border-slate-600 p-2 text-center font-semibold ${n.npt < 10 ? 'text-rose-700' : 'text-blue-900'}">${n.npt}</td>
+                    <td class="border border-slate-600 p-2 text-center font-extrabold ${mt < 10 ? 'text-rose-700' : 'text-blue-950'}">${mt}</td>
+                    ${idx === 0 ? `<td rowspan="${discKeys.length}" class="border border-slate-600 p-2 text-center align-middle font-extrabold text-blue-900 text-sm tracking-wide">${student.obsFinal || 'Transita'}</td>` : ''}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <!-- Assinaturas, Carimbo e QR Code -->
+          <div class="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end text-center text-xs">
+            <div>
+              <div class="font-bold text-slate-800">O (A) Professor (a)</div>
+              <div class="h-10 border-b border-slate-500 mt-2"></div>
+            </div>
+
+            <div class="flex flex-col items-center">
+              <div class="px-3 py-2 rounded-full border-2 border-blue-800 text-blue-900 font-extrabold text-[10px] uppercase tracking-wider">
+                <div>${state.branding.schoolName}</div>
+                <div>Coordenação Pedagógica</div>
+                <div>Luanda - Angola</div>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center sm:items-end">
+              <div class="p-2 border border-slate-300 rounded-lg bg-slate-50 text-[10px] font-mono text-slate-700">
+                QR: SIGA-${student.numeroProcesso}
+              </div>
+              <div class="text-[11px] text-slate-600 mt-1">Contacto: <strong>${state.branding.contactoGeral}</strong></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPautasBoletinsAdminView() {
+      const selTurmaId = window.__pbTurmaId || state.turmas[0]?.id;
+      const alunosTurma = state.alunos.filter(a => a.turmaId === selTurmaId);
+      const selAlunoId = window.__pbAlunoId && alunosTurma.some(a => a.id === window.__pbAlunoId)
+        ? window.__pbAlunoId
+        : alunosTurma[0]?.id;
+      const alunoDetalhe = alunosTurma.find(a => a.id === selAlunoId);
+      const fechada = Boolean(state.pautasFechadas[selTurmaId]);
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Pautas Gerais & Visualização de Boletins por Classe</h2>
+            <p class="text-xs text-slate-500">Selecione a classe/turma para consultar médias, fechar pautas ou visualizar e imprimir o boletim individual.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="toggleFechoPauta('${selTurmaId}')"
+              class="px-4 py-2 rounded-xl text-xs font-bold ${fechada ? 'bg-amber-600 text-white' : 'bg-slate-900 text-white'}">
+              ${fechada ? 'Reabrir Pauta da Turma' : 'Fechar e Bloquear Pauta'}
+            </button>
+            <button type="button" onclick="window.print()" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Imprimir Documento</button>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-3 no-print">
+          <span class="text-xs font-bold text-slate-700">Classe / Turma:</span>
+          <select onchange="window.__pbTurmaId = this.value; window.__pbAlunoId = null; navigateTo('pautas-boletins')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">
+            ${state.turmas.map(t => `<option value="${t.id}" ${t.id === selTurmaId ? 'selected' : ''}>${t.nome} (${t.classe})</option>`).join('')}
+          </select>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${fechada ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+            ${fechada ? 'Pauta Bloqueada pela Direção' : 'Pauta Aberta para Docentes'}
+          </span>
+        </div>
+
+        <!-- Tabela Resumo da Classe -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto no-print">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3">N.º Processo</th>
+                <th class="p-3">Nome do Estudante</th>
+                <th class="p-3">Média Geral</th>
+                <th class="p-3">Resultado</th>
+                <th class="p-3 text-right">Boletim</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${alunosTurma.map(al => {
+                const vals = Object.values(al.notas || {}).map(calcMedia);
+                const mediaGeral = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '0.0';
+                return `
+                  <tr class="${al.id === selAlunoId ? 'bg-sky-50' : ''}">
+                    <td class="p-3 font-mono">${al.numeroProcesso}</td>
+                    <td class="p-3 font-bold text-slate-900">${al.nome}</td>
+                    <td class="p-3 font-extrabold text-sky-900">${mediaGeral} val.</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">${al.obsFinal || 'Transita'}</span></td>
+                    <td class="p-3 text-right">
+                      <button type="button" onclick="window.__pbAlunoId = '${al.id}'; navigateTo('pautas-boletins')"
+                        class="brand-btn px-3 py-1 rounded-lg text-xs font-bold">Ver Boletim</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        ${alunoDetalhe ? renderBoletimOficialCard(alunoDetalhe) : ''}
+      `;
+    }
+
+    function toggleFechoPauta(turmaId) {
+      state.pautasFechadas[turmaId] = !state.pautasFechadas[turmaId];
+      saveState();
+      showToast(state.pautasFechadas[turmaId] ? 'Pauta fechada e bloqueada!' : 'Pauta reaberta.', 'info');
+      navigateTo('pautas-boletins');
+    }
+
+    /* ---------------------------------------------------------------------
+       7. AUDITORIA DE PROPINAS (DIREÇÃO) & GRELHA MENSAL (SECRETARIA)
+       --------------------------------------------------------------------- */
+    function renderAuditoriaPropinasView() {
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Auditoria Financeira de Propinas & Multas</h2>
+          <p class="text-xs text-slate-500">Conferência detalhada dos pagamentos registados pela Secretaria (valores pagos, multas aplicadas e pendências).</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3">Estudante / Classe</th>
+                <th class="p-3">Meses Pagos</th>
+                <th class="p-3">Total Propinas</th>
+                <th class="p-3">Total Multas</th>
+                <th class="p-3">Total Arrecadado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.alunos.map(al => {
+                const pagos = Object.entries(al.propinas || {}).filter(([, p]) => p.estado === 'PAGO');
+                const sumVal = pagos.reduce((s, [, p]) => s + Number(p.valor || 0), 0);
+                const sumMulta = pagos.reduce((s, [, p]) => s + Number(p.multa || 0), 0);
+                return `
+                  <tr>
+                    <td class="p-3 font-bold text-slate-900">${al.nome} <span class="text-slate-500 font-normal">(${al.classe})</span></td>
+                    <td class="p-3">${pagos.map(([m]) => m).join(', ') || 'Nenhum'}</td>
+                    <td class="p-3 font-semibold">${formatKz(sumVal)}</td>
+                    <td class="p-3 font-semibold text-amber-700">${formatKz(sumMulta)}</td>
+                    <td class="p-3 font-extrabold text-emerald-700">${formatKz(sumVal + sumMulta)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPropinasSecretariaView() {
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Registo de Pagamentos de Propinas (Grelha Mensal)</h2>
+          <p class="text-xs text-slate-500">Registe pagamentos presenciais ou por transferência, definindo o valor da propina e multa (se aplicável).</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <h3 class="font-bold text-slate-900 text-sm">Lançar Pagamento Presencial / Balcão</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Estudante <span class="text-rose-600">*</span></label>
+              <select id="prop-aluno" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${state.alunos.map(a => `<option value="${a.id}">${a.nome} (${a.classe})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Mês <span class="text-rose-600">*</span></label>
+              <select id="prop-mes" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${MESES_LETIVOS.map(m => `<option value="${m}">${m}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Valor Propina (Kz) <span class="text-rose-600">*</span></label>
+              <input type="number" id="prop-valor" value="30000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Multa por Atraso (Kz)</label>
+              <input type="number" id="prop-multa" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="savePropinaPagamento()" class="w-full brand-btn py-2 rounded-xl text-xs font-bold">Registar Pagamento</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3">Estudante</th>
+                ${MESES_LETIVOS.slice(0, 6).map(m => `<th class="p-3 text-center">${m}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.alunos.map(al => `
+                <tr>
+                  <td class="p-3 font-bold text-slate-900">${al.nome}<div class="text-[11px] font-normal text-slate-500">${al.classe}</div></td>
+                  ${MESES_LETIVOS.slice(0, 6).map(m => {
+                    const p = al.propinas && al.propinas[m];
+                    return `
+                      <td class="p-3 text-center">
+                        ${p && p.estado === 'PAGO'
+                          ? `<span class="inline-block px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">Pago<br/><span class="text-[10px]">${formatKz(p.valor + (p.multa || 0))}</span></span>`
+                          : `<span class="inline-block px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Pendente</span>`}
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function savePropinaPagamento() {
+      const alunoId = document.getElementById('prop-aluno').value;
+      const mes = document.getElementById('prop-mes').value;
+      const valor = Number(document.getElementById('prop-valor').value || 0);
+      const multa = Number(document.getElementById('prop-multa').value || 0);
+      if (valor <= 0) { showToast('Informe um valor válido para a propina.', 'error'); return; }
+
+      const al = state.alunos.find(a => a.id === alunoId);
+      if (!al) return;
+      if (!al.propinas) al.propinas = {};
+      al.propinas[mes] = { valor, multa, estado: 'PAGO', data: '2026-12-05' };
+      saveState();
+      showToast(`Propina de ${mes} registada para ${al.nome}!`, 'success');
+      navigateTo('propinas-sec');
+    }
+
+    /* ---------------------------------------------------------------------
+       8. APROVAÇÃO DE BOLETINS (SECRETARIA) & PEDIDO/VISUALIZAÇÃO (ENCARREGADO/ALUNO)
+       --------------------------------------------------------------------- */
+    function renderBoletinsSecretariaView() {
+      const pendentes = state.alunos.filter(a => a.boletimPedidoEstado === 'PENDENTE');
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Validação de Comprovativos & Liberação de Boletins</h2>
+          <p class="text-xs text-slate-500">Confira a foto ou PDF do comprovativo enviado pelo encarregado/estudante antes de liberar o boletim.</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <h3 class="font-bold text-slate-900 text-base">Pedidos Aguardando Verificação (${pendentes.length})</h3>
+          ${pendentes.length ? pendentes.map(al => `
+            <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="font-extrabold text-slate-900 text-sm">${al.nome} <span class="text-xs font-normal text-slate-600">(${al.classe} • Proc: ${al.numeroProcesso})</span></div>
+                <div class="text-xs text-slate-600">Comprovativo: <strong>${al.comprovativoNome}</strong> (${al.comprovativoTipo}) • Data: ${al.dataPedidoBoletim}</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="viewAssetByRecord('${al.id}', 'COMPROVATIVO')"
+                  class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-900 border border-sky-200 text-xs font-bold">Ver Comprovativo</button>
+                <button type="button" onclick="downloadAssetByRecord('${al.id}', 'COMPROVATIVO')"
+                  class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold">Baixar</button>
+                <button type="button" onclick="approveBoletimRequest('${al.id}', 'APROVADO')"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Aprovar e Liberar</button>
+                <button type="button" onclick="approveBoletimRequest('${al.id}', 'REJEITADO')"
+                  class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Rejeitar</button>
+              </div>
+            </div>
+          `).join('') : `<p class="text-xs text-slate-500">Não existem pedidos pendentes no momento.</p>`}
+        </div>
+      `;
+    }
+
+    function approveBoletimRequest(alunoId, status) {
+      const al = state.alunos.find(a => a.id === alunoId);
+      if (!al) return;
+      al.boletimPedidoEstado = status;
+      saveState();
+      showToast(status === 'APROVADO' ? `Boletim de ${al.nome} aprovado e liberado!` : 'Pedido rejeitado.', status === 'APROVADO' ? 'success' : 'warning');
+      navigateTo('boletins-sec');
+    }
+
+    function renderEncarregadoBoletimView(user) {
+      const st = getActiveStudentForContext(user);
+      if (!st) return '';
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Boletim Trimestral — ${st.nome}</h2>
+            <p class="text-xs text-slate-500">Disponibilidade: <strong>${st.boletimDisponivel ? 'Sim (Disponível para Solicitação)' : 'Não'}</strong></p>
+          </div>
+          ${st.boletimPedidoEstado === 'APROVADO' ? `<button type="button" onclick="window.print()" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Imprimir / Guardar PDF</button>` : ''}
+        </div>
+
+        ${st.boletimPedidoEstado === 'APROVADO' ? `
+          ${renderBoletimOficialCard(st)}
+        ` : st.boletimPedidoEstado === 'PENDENTE' ? `
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 space-y-3">
+            <h3 class="font-extrabold text-amber-950 text-base">Pedido em Análise na Secretaria</h3>
+            <p class="text-xs text-amber-900">O comprovativo <strong>${st.comprovativoNome}</strong> foi submetido. Assim que a Secretaria validar o pagamento, o boletim ficará disponível aqui.</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="viewAssetByRecord('${st.id}', 'COMPROVATIVO')" class="px-3.5 py-2 rounded-xl bg-white border border-amber-300 text-xs font-bold text-amber-950">Ver Comprovativo Enviado</button>
+              <button type="button" onclick="downloadAssetByRecord('${st.id}', 'COMPROVATIVO')" class="px-3.5 py-2 rounded-xl bg-amber-900 text-white text-xs font-bold">Baixar Comprovativo</button>
+            </div>
+          </div>
+        ` : `
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950">
+              O boletim do <strong>${state.branding.trimestreAtual}</strong> está disponível (<strong>Sim</strong>). Para o visualizar, efectue o pagamento da taxa de boletim e anexe abaixo a <strong>foto ou PDF do comprovativo</strong>.
+            </div>
+            <form id="boletim-request-form" class="space-y-4" novalidate>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Comprovativo de Pagamento (Foto ou PDF) <span class="text-rose-600">*</span></label>
+                <input type="file" id="bol-comp-file" accept="application/pdf,image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white" />
+                <label class="mt-2 inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                  <input type="checkbox" id="bol-use-sample" class="rounded border-slate-300" />
+                  <span>Usar comprovativo de demonstração (caso esteja a testar sem ficheiro no dispositivo)</span>
+                </label>
+              </div>
+              <button type="submit" class="brand-btn px-5 py-2.5 rounded-xl text-xs font-bold">Solicitar Boletim & Enviar Comprovativo</button>
+            </form>
+          </div>
+        `}
+      `;
+    }
+
+    function attachBoletimSolicitacaoListeners(user) {
+      const form = document.getElementById('boletim-request-form');
+      if (!form) return;
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const st = getActiveStudentForContext(user);
+        if (!st) return;
+        const fileInp = document.getElementById('bol-comp-file');
+        const useSample = document.getElementById('bol-use-sample').checked;
+        const file = fileInp.files && fileInp.files[0];
+
+        if (!file && !useSample) {
+          showToast('Anexe a foto ou PDF do comprovativo de pagamento (*).', 'error');
+          return;
+        }
+
+        const up = file
+          ? await readUploadedFile(file, `Comprovativo - ${st.nome}`)
+          : { fileName: `comprovativo-${st.numeroProcesso}.pdf`, tipo: 'PDF', dataUrl: generateRealPdfDataUrl(`Comprovativo - ${st.nome}`, [`Estudante: ${st.nome}`, `Processo: ${st.numeroProcesso}`]) };
+
+        st.boletimPedidoEstado = 'PENDENTE';
+        st.comprovativoNome = up.fileName;
+        st.comprovativoTipo = up.tipo;
+        st.comprovativoDataUrl = up.dataUrl;
+        st.dataPedidoBoletim = '2026-12-05';
+        saveState();
+        showToast('Comprovativo enviado! Aguarde a aprovação da Secretaria.', 'success');
+        navigateTo('enc-boletim');
+      });
+    }
+
+    function renderEncarregadoPropinasView(user) {
+      const st = getActiveStudentForContext(user);
+      if (!st) return '';
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Acompanhamento de Propinas — ${st.nome}</h2>
+          <p class="text-xs text-slate-500">Consulte os meses pagos, multas aplicadas e mensalidades pendentes.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          ${MESES_LETIVOS.map(m => {
+            const p = st.propinas && st.propinas[m];
+            const pago = p && p.estado === 'PAGO';
+            return `
+              <div class="p-4 rounded-2xl border ${pago ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200'} space-y-1">
+                <div class="text-xs font-extrabold text-slate-900">${m}</div>
+                <div class="text-xs font-bold ${pago ? 'text-emerald-700' : 'text-amber-700'}">${pago ? 'PAGO' : 'PENDENTE'}</div>
+                ${pago ? `<div class="text-[11px] text-slate-600">Valor: ${formatKz(p.valor)}${p.multa ? ` (+${formatKz(p.multa)} multa)` : ''}</div>` : `<div class="text-[11px] text-slate-400">Regularizar na Secretaria</div>`}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    /* ---------------------------------------------------------------------
+       9. MATRÍCULAS (PRÉ/INICIAÇÃO ATÉ 12.ª CLASSE + BI OU CÉDULA + MULTI-FILHOS)
+       --------------------------------------------------------------------- */
+    function renderMatriculasView() {
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Matrículas & Gestão de Estudantes</h2>
+          <p class="text-xs text-slate-500">Sequência curricular desde Pré / Iniciação até 12.ª Classe, com BI ou Cédula Pessoal e vinculação multi-filhos.</p>
+        </div>
+
+        <form id="mat-form" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4" novalidate>
+          <h3 class="font-bold text-slate-900 text-base">Nova Matrícula Escolar</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo do Estudante <span class="text-rose-600">*</span></label>
+              <input type="text" id="mat-nome" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Classe (Iniciação à 12.ª) <span class="text-rose-600">*</span></label>
+              <select id="mat-classe" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${CLASSES_SEQUENCIA.map(c => `<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Turma de Alocação <span class="text-rose-600">*</span></label>
+              <select id="mat-turma" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${state.turmas.map(t => `<option value="${t.id}">${t.nome} (${t.turno})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Documento <span class="text-rose-600">*</span></label>
+              <select id="mat-tipo-doc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                <option value="Cédula Pessoal">Cédula Pessoal</option>
+                <option value="Bilhete de Identidade">Bilhete de Identidade (BI)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Número do BI / Cédula <span class="text-rose-600">*</span></label>
+              <input type="text" id="mat-num-doc" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Data de Nascimento <span class="text-rose-600">*</span></label>
+              <input type="date" id="mat-nasc" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Encarregado <span class="text-rose-600">*</span></label>
+              <input type="text" id="mat-enc-nome" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Telefone do Encarregado (Conta Única) <span class="text-rose-600">*</span></label>
+              <input type="text" id="mat-enc-tel" placeholder="Ex: 923444555" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div class="flex items-center pt-5">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="mat-acesso-proprio" class="rounded border-slate-300" />
+                <span>Criar acesso próprio para o Aluno (II Ciclo)</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="brand-btn px-5 py-2.5 rounded-xl text-xs font-bold">Concluir Matrícula</button>
+          </div>
+        </form>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3">Processo</th>
+                <th class="p-3">Estudante</th>
+                <th class="p-3">Classe / Documento</th>
+                <th class="p-3">Encarregado</th>
+                <th class="p-3 text-right">Acção</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.alunos.map(al => `
+                <tr>
+                  <td class="p-3 font-mono font-bold">${al.numeroProcesso}</td>
+                  <td class="p-3 font-bold text-slate-900">${al.nome}</td>
+                  <td class="p-3">${al.classe} • ${al.tipoDoc}: ${al.numDoc}</td>
+                  <td class="p-3">${al.encarregadoNome} (${al.encarregadoTel})</td>
+                  <td class="p-3 text-right">
+                    <button type="button" onclick="requestKeyVerifiedDelete('ALUNO', '${al.id}', '${al.nome.replace(/'/g, "\\'")}')"
+                      class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white font-bold">Eliminar</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function attachMatriculasListeners() {
+      const form = document.getElementById('mat-form');
+      if (!form) return;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const nome = document.getElementById('mat-nome').value.trim();
+        const classe = document.getElementById('mat-classe').value;
+        const turmaId = document.getElementById('mat-turma').value;
+        const tipoDoc = document.getElementById('mat-tipo-doc').value;
+        const numDoc = document.getElementById('mat-num-doc').value.trim();
+        const dataNascimento = document.getElementById('mat-nasc').value;
+        const encarregadoNome = document.getElementById('mat-enc-nome').value.trim();
+        const encarregadoTel = document.getElementById('mat-enc-tel').value.trim();
+        const possuiAcessoProprio = document.getElementById('mat-acesso-proprio').checked;
+
+        if (!nome || !numDoc || !dataNascimento || !encarregadoNome || !encarregadoTel) {
+          showToast('Preencha todos os campos obrigatórios (*) da matrícula.', 'error');
+          return;
+        }
+
+        const newAlId = 'al-' + Date.now();
+        const proc = '2026-' + Math.floor(1100 + Math.random() * 8800);
+        state.alunos.push({
+          id: newAlId, numeroProcesso: proc, nome, classe, turmaId, tipoDoc, numDoc, dataNascimento,
+          genero: 'N/D', morada: 'Luanda', possuiAcessoProprio, encarregadoNome, encarregadoTel,
+          boletimDisponivel: true, boletimPedidoEstado: 'NAO_SOLICITADO', comprovativoNome: '',
+          notas: { 'Língua Portuguesa': { mac: 12, npt: 12 }, 'Matemática': { mac: 12, npt: 12 } },
+          faltas: [], propinas: {}
+        });
+
+        // Vincula à conta existente do encarregado ou cria nova
+        let encUser = state.users.find(u => u.perfil === 'ENCARREGADO' && u.login === encarregadoTel);
+        if (encUser) {
+          if (!encUser.filhosIds) encUser.filhosIds = [];
+          encUser.filhosIds.push(newAlId);
+        } else {
+          state.users.push({
+            id: 'u-enc-' + Date.now(), nome: encarregadoNome, login: encarregadoTel, senha: '123',
+            perfil: 'ENCARREGADO', deveAlterarSenha: true, filhosIds: [newAlId]
+          });
+        }
+
+        if (possuiAcessoProprio) {
+          state.users.push({
+            id: 'u-al-' + Date.now(), nome, login: proc, senha: '123',
+            perfil: 'ALUNO', deveAlterarSenha: true, alunoId: newAlId
+          });
+        }
+
+        saveState();
+        showToast(`Matrícula concluída! Processo: ${proc}.`, 'success');
+        navigateTo('matriculas');
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+       10. PROFESSOR: MINI-PAUTA POR DISCIPLINA & FALTAS DE ALUNOS
+       --------------------------------------------------------------------- */
+    function renderLancarNotasProfessorView(user) {
+      const func = state.funcionarios.find(f => f.id === user.funcionarioId) || state.funcionarios[0];
+      const minhasDiscs = func.disciplinas || [];
+      if (!minhasDiscs.length) {
+        return `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-xs text-slate-600">Nenhuma disciplina atribuída ao seu perfil docente.</div>`;
+      }
+
+      const selDisc = window.__profDisc && minhasDiscs.includes(window.__profDisc) ? window.__profDisc : minhasDiscs[0];
+      const selTurmaId = window.__profTurmaId || state.turmas[0]?.id;
+      const fechada = Boolean(state.pautasFechadas[selTurmaId]);
+      const alunosTurma = state.alunos.filter(a => a.turmaId === selTurmaId);
+
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Mini-Pauta da Disciplina (Acesso Restrito às Suas Cadeiras)</h2>
+          <p class="text-xs text-slate-500">Docente: <strong>${func.nome}</strong> • Visualiza e edita apenas as disciplinas que leciona.</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600">Minha Disciplina</label>
+            <select onchange="window.__profDisc = this.value; navigateTo('lancar-notas')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">
+              ${minhasDiscs.map(d => `<option value="${d}" ${d === selDisc ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600">Turma</label>
+            <select onchange="window.__profTurmaId = this.value; navigateTo('lancar-notas')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">
+              ${state.turmas.map(t => `<option value="${t.id}" ${t.id === selTurmaId ? 'selected' : ''}>${t.nome}</option>`).join('')}
+            </select>
+          </div>
+          ${fechada ? `<span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">Pauta Fechada pela Direção</span>` : ''}
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3">Processo</th>
+                <th class="p-3">Estudante</th>
+                <th class="p-3 text-center">MAC (0-20)</th>
+                <th class="p-3 text-center">NPT (0-20)</th>
+                <th class="p-3 text-center">Média Trimestral</th>
+                <th class="p-3 text-right">Guardar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${alunosTurma.map(al => {
+                const n = (al.notas && al.notas[selDisc]) || { mac: 0, npt: 0 };
+                const mt = calcMedia(n);
+                return `
+                  <tr>
+                    <td class="p-3 font-mono">${al.numeroProcesso}</td>
+                    <td class="p-3 font-bold text-slate-900">${al.nome}</td>
+                    <td class="p-3 text-center"><input type="number" min="0" max="20" step="0.5" id="mac-${al.id}" value="${n.mac}" ${fechada ? 'disabled' : ''} class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold" /></td>
+                    <td class="p-3 text-center"><input type="number" min="0" max="20" step="0.5" id="npt-${al.id}" value="${n.npt}" ${fechada ? 'disabled' : ''} class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold" /></td>
+                    <td class="p-3 text-center font-extrabold ${mt >= 10 ? 'text-emerald-700' : 'text-rose-700'}">${mt} val.</td>
+                    <td class="p-3 text-right">
+                      <button type="button" ${fechada ? 'disabled' : ''} onclick="saveStudentGrade('${al.id}', '${selDisc}')"
+                        class="brand-btn disabled:opacity-40 px-3 py-1 rounded-lg text-xs font-bold">Salvar</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function saveStudentGrade(alunoId, disciplina) {
+      const mac = Number(document.getElementById(`mac-${alunoId}`).value);
+      const npt = Number(document.getElementById(`npt-${alunoId}`).value);
+      if (mac < 0 || mac > 20 || npt < 0 || npt > 20) {
+        showToast('As notas devem estar entre 0 e 20 valores.', 'error');
+        return;
+      }
+      const al = state.alunos.find(a => a.id === alunoId);
+      if (!al) return;
+      if (!al.notas) al.notas = {};
+      al.notas[disciplina] = { mac, npt };
+      saveState();
+      showToast(`Notas de ${disciplina} guardadas para ${al.nome}!`, 'success');
+      navigateTo('lancar-notas');
+    }
+
+    function renderFaltasAlunosProfessorView(user) {
+      const func = state.funcionarios.find(f => f.id === user.funcionarioId) || state.funcionarios[0];
+      const minhasDiscs = func.disciplinas || [];
+      const selDisc = minhasDiscs[0] || 'Matemática';
+
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Marcar Faltas aos Estudantes</h2>
+          <p class="text-xs text-slate-500">Registo de faltas por disciplina que actualiza imediatamente o histórico do aluno e do encarregado.</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Estudante</label>
+              <select id="fa-aluno" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${state.alunos.map(a => `<option value="${a.id}">${a.nome} (${a.classe})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Disciplina</label>
+              <select id="fa-disc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                ${minhasDiscs.map(d => `<option value="${d}" ${d === selDisc ? 'selected' : ''}>${d}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Data da Aula</label>
+              <input type="date" id="fa-data" value="2026-12-05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="registerStudentAbsence()" class="w-full brand-btn py-2 rounded-xl text-xs font-bold">Registar Falta</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function registerStudentAbsence() {
+      const alunoId = document.getElementById('fa-aluno').value;
+      const disciplina = document.getElementById('fa-disc').value;
+      const data = document.getElementById('fa-data').value;
+      const al = state.alunos.find(a => a.id === alunoId);
+      if (!al || !data) return;
+      if (!al.faltas) al.faltas = [];
+      al.faltas.push({ id: 'fa-' + Date.now(), disciplina, data, tipo: 'Injustificada' });
+      saveState();
+      showToast(`Falta registada para ${al.nome} em ${disciplina}.`, 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+       11. MATERIAIS DE AULA, REGULAMENTOS, COMUNICADOS & PERSONALIZAÇÃO
+       --------------------------------------------------------------------- */
+    function renderMateriaisView(user) {
+      const isProf = user.perfil === 'PROFESSOR';
+      const func = isProf ? state.funcionarios.find(f => f.id === user.funcionarioId) : null;
+      const st = getActiveStudentForContext(user);
+
+      let lista = state.materiaisAula;
+      if (isProf && func) {
+        lista = lista.filter(m => (func.disciplinas || []).includes(m.disciplina));
+      } else if (st) {
+        lista = lista.filter(m => m.turmaId === st.turmaId || m.classe === st.classe);
+      }
+
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Materiais de Aula (PDF & Imagens)</h2>
+          <p class="text-xs text-slate-500">${isProf ? 'Submeta fichas, resumos e esquemas das suas disciplinas.' : 'Visualize e transfira os materiais publicados pelos professores da turma.'}</p>
+        </div>
+
+        ${isProf && func ? `
+          <form id="material-form" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3" novalidate>
+            <h3 class="font-bold text-slate-900 text-sm">Submeter Novo Material de Aula</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Título do Material <span class="text-rose-600">*</span></label>
+                <input type="text" id="mat-titulo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Minha Disciplina <span class="text-rose-600">*</span></label>
+                <select id="mat-disc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  ${(func.disciplinas || []).map(d => `<option value="${d}">${d}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Turma / Classe <span class="text-rose-600">*</span></label>
+                <select id="mat-turma" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  ${state.turmas.map(t => `<option value="${t.id}">${t.nome} (${t.classe})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Ficheiro (PDF ou Imagem)</label>
+                <input type="file" id="mat-file" accept="application/pdf,image/*" class="w-full text-xs text-slate-600" />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Publicar Material</button>
+            </div>
+          </form>
+        ` : ''}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${lista.length ? lista.map(m => `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-extrabold px-2 py-0.5 rounded bg-sky-100 text-sky-900">${m.disciplina} • ${m.classe}</span>
+                  <span class="font-bold text-slate-500">${m.tipoFicheiro}</span>
+                </div>
+                <h4 class="font-extrabold text-slate-900 text-sm mt-2">${m.titulo}</h4>
+                <p class="text-xs text-slate-500 mt-0.5">Por ${m.autor} • ${m.data}</p>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                <button type="button" onclick="viewAssetByRecord('${m.id}', 'MATERIAL')" class="px-3.5 py-1.5 rounded-xl bg-sky-50 text-sky-900 border border-sky-200 text-xs font-bold">Visualizar</button>
+                <button type="button" onclick="downloadAssetByRecord('${m.id}', 'MATERIAL')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Baixar ${m.tipoFicheiro}</button>
+              </div>
+            </div>
+          `).join('') : `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-xs text-slate-500">Nenhum material publicado para estas disciplinas.</div>`}
+        </div>
+      `;
+    }
+
+    function attachMateriaisListeners(user) {
+      const form = document.getElementById('material-form');
+      if (!form) return;
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const titulo = document.getElementById('mat-titulo').value.trim();
+        const disc = document.getElementById('mat-disc').value;
+        const turmaId = document.getElementById('mat-turma').value;
+        const file = document.getElementById('mat-file').files?.[0];
+        if (!titulo) { showToast('Informe o título do material (*).', 'error'); return; }
+
+        const turma = state.turmas.find(t => t.id === turmaId) || state.turmas[0];
+        const up = await readUploadedFile(file, `${disc} - ${titulo}`);
+
+        state.materiaisAula.unshift({
+          id: 'mat-' + Date.now(), titulo, turmaId: turma.id, classe: turma.classe,
+          disciplina: disc, autor: user.nome, data: '2026-12-05',
+          tipoFicheiro: up.tipo, fileName: up.fileName, fileDataUrl: up.dataUrl
+        });
+        saveState();
+        showToast('Material publicado com sucesso!', 'success');
+        navigateTo('materiais');
+      });
+    }
+
+    function renderRegulamentosView(user) {
+      const isDir = user.perfil === 'DIRETOR';
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Regulamentos & Documentos Institucionais</h2>
+          <p class="text-xs text-slate-500">Consulte e transfira os regulamentos oficiais do colégio em PDF ou Imagem.</p>
+        </div>
+
+        ${isDir ? `
+          <form id="reg-form" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3" novalidate>
+            <h3 class="font-bold text-slate-900 text-sm">Submeter Novo Regulamento (PDF ou Imagem)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Título <span class="text-rose-600">*</span></label>
+                <input type="text" id="reg-titulo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Descrição <span class="text-rose-600">*</span></label>
+                <input type="text" id="reg-desc" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Ficheiro (PDF ou Imagem)</label>
+                <input type="file" id="reg-file" accept="application/pdf,image/*" class="w-full text-xs text-slate-600" />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Publicar Regulamento</button>
+            </div>
+          </form>
+        ` : ''}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.regulamentos.map(r => `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-800">${r.tipoDocumento}</span>
+                  <span class="text-slate-500">${r.dataPublicacao}</span>
+                </div>
+                <h4 class="font-extrabold text-slate-900 text-sm mt-2">${r.titulo}</h4>
+                <p class="text-xs text-slate-600 mt-1">${r.descricao}</p>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                <button type="button" onclick="viewAssetByRecord('${r.id}', 'REGULAMENTO')" class="px-3.5 py-1.5 rounded-xl bg-sky-50 text-sky-900 border border-sky-200 text-xs font-bold">Visualizar</button>
+                <button type="button" onclick="downloadAssetByRecord('${r.id}', 'REGULAMENTO')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Baixar ${r.tipoDocumento}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function attachRegulamentosListeners(user) {
+      const form = document.getElementById('reg-form');
+      if (!form) return;
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const titulo = document.getElementById('reg-titulo').value.trim();
+        const desc = document.getElementById('reg-desc').value.trim();
+        const file = document.getElementById('reg-file').files?.[0];
+        if (!titulo || !desc) { showToast('Preencha título e descrição (*).', 'error'); return; }
+
+        const up = await readUploadedFile(file, titulo);
+        state.regulamentos.unshift({
+          id: 'reg-' + Date.now(), titulo, tipoDocumento: up.tipo, dataPublicacao: '2026-12-05',
+          autor: user.nome, descricao: desc, fileName: up.fileName, fileDataUrl: up.dataUrl
+        });
+        saveState();
+        showToast('Regulamento publicado!', 'success');
+        navigateTo('regulamentos');
+      });
+    }
+
+    function renderComunicadosView(user) {
+      const canPost = user.perfil === 'DIRETOR' || user.perfil === 'SECRETARIA';
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Comunicados, Datas de Provas, Actividades & Férias</h2>
+          <p class="text-xs text-slate-500">Mural oficial da comunidade escolar.</p>
+        </div>
+
+        ${canPost ? `
+          <form id="com-form" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3" novalidate>
+            <h3 class="font-bold text-slate-900 text-sm">Publicar Novo Comunicado</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Categoria <span class="text-rose-600">*</span></label>
+                <select id="com-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                  <option value="Provas">Datas de Provas</option>
+                  <option value="Actividades">Actividades Escolares</option>
+                  <option value="Férias">Férias / Pausa Pedagógica</option>
+                  <option value="Reunião">Reunião de Encarregados</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Título <span class="text-rose-600">*</span></label>
+                <input type="text" id="com-titulo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Data do Evento <span class="text-rose-600">*</span></label>
+                <input type="date" id="com-data" value="2026-12-15" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Mensagem <span class="text-rose-600">*</span></label>
+              <textarea id="com-texto" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="brand-btn px-4 py-2 rounded-xl text-xs font-bold">Publicar Comunicado</button>
+            </div>
+          </form>
+        ` : ''}
+
+        <div class="space-y-3">
+          ${state.comunicados.map(c => `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900">${c.categoria}</span>
+                <span class="font-semibold text-slate-500">Data: ${c.dataEvento}</span>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-base">${c.titulo}</h4>
+              <p class="text-xs sm:text-sm text-slate-600">${c.conteudo}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function attachComunicadosListeners() {
+      const form = document.getElementById('com-form');
+      if (!form) return;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const categoria = document.getElementById('com-cat').value;
+        const titulo = document.getElementById('com-titulo').value.trim();
+        const dataEvento = document.getElementById('com-data').value;
+        const conteudo = document.getElementById('com-texto').value.trim();
+        if (!titulo || !dataEvento || !conteudo) { showToast('Preencha todos os campos do comunicado (*).', 'error'); return; }
+        state.comunicados.unshift({ id: 'com-' + Date.now(), categoria, titulo, dataEvento, destinatario: 'Todos', conteudo });
+        saveState();
+        showToast('Comunicado publicado!', 'success');
+        navigateTo('comunicados');
+      });
+    }
+
+    function renderPersonalizacaoView(user) {
+      const accentPalette = ['#0F294A', '#065F46', '#1E3A8A', '#7C2D12', '#4C1D95', '#0F766E'];
+      const topbarPalette = ['#FFFFFF', '#0F172A', '#0F294A', '#064E3B', '#FEF3C7', '#EFF6FF'];
+      const sidebarPalette = ['#0F294A', '#065F46', '#1E293B', '#312E81', '#7C2D12', '#134E4A'];
+      const isDir = user.perfil === 'DIRETOR';
+      const userTheme = getUserThemeConfig(user.id);
+
+      return `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Personalização de Cores por Utilizador & Logotipo</h2>
+          <p class="text-xs text-slate-500">Cada conta guarda de forma independente a cor de destaque, a cor do menu superior (topbar) e a cor do menu lateral (sidebar).</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-5">
+            <h3 class="font-bold text-slate-900 text-base">Cores da Conta: ${user.nome}</h3>
+
+            <div class="space-y-2">
+              <label class="block text-xs font-bold text-slate-700">1. Cor Principal / Botões e Destaques</label>
+              <div class="flex flex-wrap items-center gap-2">
+                ${accentPalette.map(hex => `<button type="button" onclick="savePerUserColor('accentColor', '${hex}')" class="w-8 h-8 rounded-xl border-2 ${userTheme.accentColor.toUpperCase() === hex ? 'border-slate-950 scale-105' : 'border-white'} shadow-xs" style="background:${hex}"></button>`).join('')}
+                <input type="color" value="${userTheme.accentColor}" onchange="savePerUserColor('accentColor', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+              <label class="block text-xs font-bold text-slate-700">2. Cor do Menu Superior (Topbar)</label>
+              <div class="flex flex-wrap items-center gap-2">
+                ${topbarPalette.map(hex => `<button type="button" onclick="savePerUserColor('topbarColor', '${hex}')" class="w-8 h-8 rounded-xl border-2 ${userTheme.topbarColor.toUpperCase() === hex ? 'border-slate-950 scale-105' : 'border-slate-300'} shadow-xs" style="background:${hex}"></button>`).join('')}
+                <input type="color" value="${userTheme.topbarColor}" onchange="savePerUserColor('topbarColor', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+              <label class="block text-xs font-bold text-slate-700">3. Cor do Menu Lateral (Sidebar)</label>
+              <div class="flex flex-wrap items-center gap-2">
+                ${sidebarPalette.map(hex => `<button type="button" onclick="savePerUserColor('sidebarColor', '${hex}')" class="w-8 h-8 rounded-xl border-2 ${userTheme.sidebarColor.toUpperCase() === hex ? 'border-slate-950 scale-105' : 'border-white'} shadow-xs" style="background:${hex}"></button>`).join('')}
+                <input type="color" value="${userTheme.sidebarColor}" onchange="savePerUserColor('sidebarColor', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button type="button" onclick="resetPerUserTheme()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50">Repor Cores Padrão</button>
+            </div>
+          </div>
+
+          ${isDir ? `
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <h3 class="font-bold text-slate-900 text-base">Identidade Institucional (Logotipo & Configurações)</h3>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Colégio</label>
+                <input type="text" id="brand-school-name" value="${state.branding.schoolName}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">E-mail do Chefe Máximo (Chave de Eliminação)</label>
+                <input type="email" id="brand-chief-email" value="${state.branding.chiefEmail}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Logotipo da Instituição (Aparece em Boletins, Pautas e Horários)</label>
+                <input type="file" accept="image/*" onchange="handleSchoolLogoUpload(event)" class="w-full text-xs text-slate-600" />
+              </div>
+              <button type="button" onclick="saveInstitutionBranding()" class="brand-btn px-5 py-2.5 rounded-xl text-xs font-bold">Guardar Identidade da Escola</button>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+              <h3 class="font-bold text-slate-900 text-base">Tema Individual Activo</h3>
+              <p class="text-xs text-slate-600">As suas preferências de cores do Menu Superior, Menu Lateral e Botões aplicam-se exclusivamente à sua sessão.</p>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 font-mono">
+                <div>Destaque: ${userTheme.accentColor}</div>
+                <div>Menu Superior: ${userTheme.topbarColor}</div>
+                <div>Menu Lateral: ${userTheme.sidebarColor}</div>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function savePerUserColor(slotKey, hexValue) {
+      const user = getCurrentUser();
+      if (!user) return;
+      if (!state.userThemes) state.userThemes = {};
+      state.userThemes[user.id] = { ...getUserThemeConfig(user.id), [slotKey]: hexValue };
+      saveState();
+      applyBrandingAndTheme();
+      showToast('Cor personalizada aplicada à sua conta!', 'success');
+      navigateTo('personalizacao');
+    }
+
+    function resetPerUserTheme() {
+      const user = getCurrentUser();
+      if (!user) return;
+      if (state.userThemes) delete state.userThemes[user.id];
+      saveState();
+      applyBrandingAndTheme();
+      showToast('Cores repostas para o padrão.', 'info');
+      navigateTo('personalizacao');
+    }
+
+    async function handleSchoolLogoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const up = await readUploadedFile(file, 'Logotipo Institucional');
+      state.branding.logoDataUrl = up.dataUrl;
+      saveState();
+      applyBrandingAndTheme();
+      showToast('Logotipo atualizado nos boletins, pautas e horários!', 'success');
+    }
+
+    function saveInstitutionBranding() {
+      const sName = document.getElementById('brand-school-name').value.trim();
+      const cEmail = document.getElementById('brand-chief-email').value.trim();
+      if (sName) state.branding.schoolName = sName;
+      if (cEmail) state.branding.chiefEmail = cEmail;
+      saveState();
+      applyBrandingAndTheme();
+      showToast('Identidade institucional atualizada!', 'success');
+    }
+
+    /* =====================================================================
+       INICIALIZAÇÃO GARANTIDA NO DOMContentLoaded
+       ===================================================================== */
+    document.addEventListener('DOMContentLoaded', function () {
+      renderDemoAccounts();
+      applyBrandingAndTheme();
+
+      const loginForm = document.getElementById('login-form');
+      if (loginForm) {
+        loginForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const idVal = document.getElementById('login-identifier').value.trim();
+          const passVal = document.getElementById('login-password').value.trim();
+          if (!idVal || !passVal) {
+            showToast('Preencha o identificador e a palavra-passe (*).', 'error');
+            return;
+          }
+          const user = state.users.find(u => u.login.toLowerCase() === idVal.toLowerCase() && u.senha === passVal);
+          if (!user) {
+            showToast('Credenciais inválidas. Utilize uma conta de demonstração ao lado.', 'error');
+            return;
+          }
+          authenticateUser(user);
+        });
+      }
+
+      const flForm = document.getElementById('first-login-form');
+      if (flForm) {
+        flForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const p1 = document.getElementById('fl-new-pass').value;
+          const p2 = document.getElementById('fl-confirm-pass').value;
+          if (p1.length < 6 || p1 !== p2) {
+            showToast('As palavras-passe devem coincidir e ter pelo menos 6 caracteres.', 'error');
+            return;
+          }
+          const user = getCurrentUser();
+          if (user) {
+            user.senha = p1;
+            user.deveAlterarSenha = false;
+            saveState();
+            const modal = document.getElementById('first-login-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            enterAuthenticatedApp(user);
+          }
+        });
+      }
+
+      const loggedUser = getCurrentUser();
+      if (loggedUser && !loggedUser.deveAlterarSenha) {
+        enterAuthenticatedApp(loggedUser);
+      }
+    });
+  </script>
+</body>
+</html>
